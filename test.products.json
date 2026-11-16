@@ -1,0 +1,168 @@
+[{
+  "_id": {
+    "$oid": "6aca0b008cea7ae5b667a08f"
+  },
+  "name": "Collier AOT",
+  "description": "Collier idéal pour les fans d'AOT",
+  "price": 30,
+  "category": "Accessory",
+  "stock": 19,
+  "isavail": true,
+  "images": [
+    "/uploads/c403c1db-c0ca-4a9e-9e7d-bda36de69b86.jpg"
+  ],
+  "createdAt": {
+    "$date": "2026-10-10T09:53:04.660Z"
+  },
+  "updatedAt": {
+    "$date": "2026-10-18T19:41:11.144Z"
+  },
+  "__v": 2
+},
+{
+  "_id": {
+    "$oid": "6ad51e2a263a4b596732f46c"
+  },
+  "name": "Figurine shoto",
+  "description": "Figurine shoto, personnage attachant MHA",
+  "price": 55,
+  "category": "figurines",
+  "stock": 12,
+  "isavail": true,
+  "images": [
+    "/uploads/8dab7ddb-e220-4162-bfac-2d840e09ddbd.jpg"
+  ],
+  "createdAt": {
+    "$date": "2026-10-18T19:29:46.955Z"
+  },
+  "updatedAt": {
+    "$date": "2026-10-18T20:43:31.344Z"
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6ad51e8d263a4b596732f46d"
+  },
+  "name": "Peinture Levi",
+  "description": "Peinture Levi Ackerman",
+  "price": 59,
+  "category": "other",
+  "stock": 5,
+  "isavail": true,
+  "images": [
+    "/uploads/860b4a59-86a5-43d5-87af-59a0996e85bd.jpg"
+  ],
+  "createdAt": {
+    "$date": "2026-10-18T19:31:25.298Z"
+  },
+  "updatedAt": {
+    "$date": "2026-10-18T19:52:07.442Z"
+  },
+  "__v": 1
+},
+{
+  "_id": {
+    "$oid": "6ad51f7c263a4b596732f470"
+  },
+  "name": "Bourse japonaise",
+  "description": "Bourse porte bonheur, éloigne les mauvais esprits et apporte la chance",
+  "price": 10,
+  "category": "purses",
+  "stock": 100,
+  "isavail": true,
+  "images": [
+    "/uploads/7e716429-b346-44af-9854-7b59b36d7ab1.webp"
+  ],
+  "createdAt": {
+    "$date": "2026-10-18T19:35:24.718Z"
+  },
+  "updatedAt": {
+    "$date": "2026-10-18T19:54:20.972Z"
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6ad52009263a4b596732f471"
+  },
+  "name": "Perruque Zenitsu",
+  "description": "Perruqeu idéal pour un cosplay Zenitsu, personnage de Demon Slayer",
+  "price": 35,
+  "category": "wigs",
+  "stock": 50,
+  "isavail": true,
+  "images": [
+    "/uploads/bbced71c-5ce0-4ab4-ab76-5ac1cb612685.webp"
+  ],
+  "createdAt": {
+    "$date": "2026-10-18T19:37:45.220Z"
+  },
+  "updatedAt": {
+    "$date": "2026-10-18T19:37:45.220Z"
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6ad522c2263a4b596732f47a"
+  },
+  "name": "Trousse Fairy Tail",
+  "description": "Trousse pour hommes/femmes fans de Fairy Tail",
+  "price": 25,
+  "category": "other",
+  "stock": 40,
+  "isavail": true,
+  "images": [
+    "/uploads/6539f06f-c7c5-4798-83ee-4745bb6178f9.jpg"
+  ],
+  "createdAt": {
+    "$date": "2026-10-18T19:49:22.241Z"
+  },
+  "updatedAt": {
+    "$date": "2026-10-18T19:49:22.241Z"
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6ad52356263a4b596732f47b"
+  },
+  "name": "Carte postale Naruto",
+  "description": "Carte postale inspirée de l'animé Naruto",
+  "price": 10,
+  "category": "postcards",
+  "stock": 50,
+  "isavail": true,
+  "images": [
+    "/uploads/d820a67d-bb9d-4f33-a28e-343bd1cb428e.jpg"
+  ],
+  "createdAt": {
+    "$date": "2026-10-18T19:51:50.786Z"
+  },
+  "updatedAt": {
+    "$date": "2026-10-18T19:51:50.786Z"
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6ad52455263a4b596732f47e"
+  },
+  "name": "Chat porte bonheur",
+  "description": "Chat blanc porte bonheur",
+  "price": 99,
+  "category": "charms",
+  "stock": 48,
+  "isavail": true,
+  "images": [
+    "/uploads/4125850c-5410-4e56-8a49-8026ccf28a45.jpg"
+  ],
+  "createdAt": {
+    "$date": "2026-10-18T19:56:05.114Z"
+  },
+  "updatedAt": {
+    "$date": "2026-10-18T19:56:05.114Z"
+  },
+  "__v": 0
+}]

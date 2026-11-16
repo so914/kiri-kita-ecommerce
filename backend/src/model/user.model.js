@@ -1,0 +1,70 @@
+const mongoose=require("mongoose");
+
+const userSchema=new mongoose.Schema({
+    name:{
+        type:String,
+        required:true,
+        trim:true,
+    },
+    email:{
+        type: String,
+        required:true,
+        unique:true,
+        lowercase:true,
+        trim:true,
+    },
+    age:{
+        type:Number,
+        min:1,
+    },
+    phone:{
+        type:String,
+        trim:true,
+    },
+    language:{
+        type:String,
+        enum:["fr","en","ja","zh"],
+        default:"en",
+    },
+    password:{
+        type:String,
+        select:false,
+    },
+    isVerified:{
+        type:Boolean,
+        default:false,
+    },
+    emailCode:{
+        type:String,
+        select:false,
+    },
+    emailCodeExpires:{
+        type:Date,
+        select:false,
+    },
+    emailCodeAttempts:{
+        type:Number,
+        default:0,
+        select:false,
+    },
+    loginCode:{
+        type:String,
+        select:false,
+    },
+    loginCodeExpires:{
+        type:Date,
+        select:false,
+    },
+    loginCodeAttempts:{
+        type:Number,
+        default:0,
+        select:false,
+    },
+    },
+    {
+        timestamps:true,
+    },
+
+);
+
+module.exports=mongoose.model("User",userSchema);

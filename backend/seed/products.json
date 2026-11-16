@@ -1,0 +1,112 @@
+[
+  {
+    "name": "狐耳の少女 アクリルスタンド / Fox-ear girl acrylic stand",
+    "description": "オリジナルイラストのアクリルスタンド。高さ約15cm。\nAcrylic stand of an original illustration, about 15 cm tall.",
+    "price": 3980,
+    "category": "figurines",
+    "stock": 12,
+    "images": [
+      "fig-fox.webp"
+    ]
+  },
+  {
+    "name": "うさ耳の少女 アクリルスタンド / Bunny-ear girl acrylic stand",
+    "description": "オリジナルイラストのアクリルスタンド。高さ約15cm。\nAcrylic stand of an original illustration, about 15 cm tall.",
+    "price": 4480,
+    "category": "figurines",
+    "stock": 4,
+    "images": [
+      "fig-bunny.webp"
+    ]
+  },
+  {
+    "name": "ピンクのツインテールウィッグ / Pink twin-tail wig",
+    "description": "耐熱ファイバー使用。コスプレやイベントに。\nHeat-resistant fiber, for cosplay and events.",
+    "price": 5800,
+    "category": "wigs",
+    "stock": 7,
+    "images": [
+      "wig-twin.webp"
+    ]
+  },
+  {
+    "name": "シルバーロングウィッグ / Silver long wig",
+    "description": "耐熱ファイバー使用、自然なストレート。\nHeat-resistant fiber with a natural straight finish.",
+    "price": 6200,
+    "category": "wigs",
+    "stock": 3,
+    "images": [
+      "wig-silver.webp"
+    ]
+  },
+  {
+    "name": "ポストカードセット 春 / Postcard set: Spring",
+    "description": "春をテーマにしたポストカード3枚セット。\nSet of 3 postcards inspired by spring.",
+    "price": 880,
+    "category": "postcards",
+    "stock": 40,
+    "images": [
+      "postcards-spring.webp"
+    ]
+  },
+  {
+    "name": "ポストカードセット 夜 / Postcard set: Night",
+    "description": "夜の風景をテーマにしたポストカード3枚セット。\nSet of 3 postcards inspired by night landscapes.",
+    "price": 880,
+    "category": "postcards",
+    "stock": 25,
+    "images": [
+      "postcards-night.webp"
+    ]
+  },
+  {
+    "name": "がま口 猫 / Cat coin purse",
+    "description": "口金付きの小銭入れ。猫のワンポイント。\nClasp coin purse with a cat motif.",
+    "price": 2200,
+    "category": "purses",
+    "stock": 18,
+    "images": [
+      "purse-cat.webp"
+    ]
+  },
+  {
+    "name": "がま口 青海波 / Seigaiha coin purse",
+    "description": "青海波模様のがま口小銭入れ。\nClasp coin purse with a seigaiha wave pattern.",
+    "price": 2600,
+    "category": "purses",
+    "stock": 0,
+    "images": [
+      "purse-wave.webp"
+    ]
+  },
+  {
+    "name": "お守り 守 / Protection charm",
+    "description": "身につけて持ち歩けるお守り。\nA charm to carry with you.",
+    "price": 1200,
+    "category": "charms",
+    "stock": 30,
+    "images": [
+      "charm-protect.webp"
+    ]
+  },
+  {
+    "name": "お守り 福 / Fortune charm",
+    "description": "福を呼ぶお守り。\nA charm to invite good fortune.",
+    "price": 1200,
+    "category": "charms",
+    "stock": 22,
+    "images": [
+      "charm-fortune.webp"
+    ]
+  },
+  {
+    "name": "お守り 縁 / Bond charm",
+    "description": "良い縁を願うお守り。\nA charm for good connections.",
+    "price": 1300,
+    "category": "charms",
+    "stock": 5,
+    "images": [
+      "charm-bond.webp"
+    ]
+  }
+]

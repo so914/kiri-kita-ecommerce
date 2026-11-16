@@ -1,0 +1,38 @@
+const API_BASE_URL =import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
+
+export async function request(path, options = {}) {
+  const { token, headers, body, ...rest } = options;
+  const isForm = body instanceof FormData;
+  const bearer = token ?? localStorage.getItem('shop_token');
+
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    ...rest,
+    body,
+    headers: {
+      ...(isForm ? {} : { 'Content-Type': 'application/json' }),
+      ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}),
+      ...(headers || {}),
+    },
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    if (response.status === 401 && ['SESSION_EXPIRED', 'SESSION_INVALID', 'AUTH_REQUIRED'].includes(data?.code)) {
+      window.dispatchEvent(new Event('auth-expired'));
+    }
+    const error = new Error(data?.message || 'Request failed');
+    error.data = data;
+    error.status = response.status;
+    error.code = data?.code;
+    throw error;
+  }
+
+  return data;
+}
+
+export function imageUrl(path) {
+  return path ? `${API_BASE_URL}${path}` : '';
+}
+
+export { API_BASE_URL };
