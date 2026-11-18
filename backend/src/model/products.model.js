@@ -16,6 +16,10 @@ const productSchema=new mongoose.Schema({
         type:Number,
         required:true,
         min:0,
+        validate:{
+            validator:Number.isInteger,
+            message:"Price must be a whole amount in XAF",
+        },
     },
     category:{
         type:String,

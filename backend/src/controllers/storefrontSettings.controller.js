@@ -1,0 +1,167 @@
+const mongoose=require("mongoose");
+const Product=require("../model/products.model");
+const StorefrontSettings=require("../model/storefrontSettings.model");
+const {removeFiles}=require("../utils/files");
+const {fail}=require("../utils/respond");
+
+async function getPublicHomepageSettings(req,res){
+    try{
+        const settings=await StorefrontSettings.findOne({key:"homepage"})
+            .populate({path:"heroProduct",select:"name images isavail"})
+            .populate({path:"featuredProducts",select:"name price category stock images isavail"})
+            .lean();
+
+        const heroProduct=settings?.heroProduct;
+        const featuredProducts=(settings?.featuredProducts||[])
+            .filter((product)=>product?.isavail&&product.images?.[0]);
+
+        res.status(200).json({
+            success:true,
+            data:{
+                heroProduct:heroProduct?.isavail&&heroProduct.images?.[0]?heroProduct:null,
+                featuredProducts,
+                inspirationMedia:settings?.inspirationMedia||[],
+            },
+        });
+    }
+    catch(error){
+        console.log(error);
+        fail(res,500,"STOREFRONT_SETTINGS_LOAD_FAILED");
+    }
+}
+
+async function getAdminHomepageSettings(req,res){
+    try{
+        const settings=await StorefrontSettings.findOne({key:"homepage"}).lean();
+        res.status(200).json({
+            success:true,
+            data:{
+                heroProductId:settings?.heroProduct?String(settings.heroProduct):"",
+                featuredProductIds:(settings?.featuredProducts||[]).map(String),
+                inspirationMedia:settings?.inspirationMedia||[],
+            },
+        });
+    }
+    catch(error){
+        console.log(error);
+        fail(res,500,"STOREFRONT_SETTINGS_LOAD_FAILED");
+    }
+}
+
+async function updateHomepageSettings(req,res){
+    const heroProductId=String(req.body?.heroProductId||"");
+    const featuredProductIds=Array.isArray(req.body?.featuredProductIds)
+        ?req.body.featuredProductIds.map(String)
+        :[];
+
+    if(!mongoose.isValidObjectId(heroProductId)){
+        return fail(res,400,"STOREFRONT_HERO_REQUIRED");
+    }
+    if(featuredProductIds.length!==4||featuredProductIds.some((id)=>!mongoose.isValidObjectId(id))){
+        return fail(res,400,"STOREFRONT_FEATURED_COUNT");
+    }
+    if(new Set(featuredProductIds).size!==4){
+        return fail(res,400,"STOREFRONT_FEATURED_DUPLICATES");
+    }
+
+    try{
+        const productIds=Array.from(new Set([heroProductId,...featuredProductIds]));
+        const products=await Product.find({
+            _id:{$in:productIds},
+            isavail:true,
+            "images.0":{$exists:true},
+        }).select("_id").lean();
+
+        if(products.length!==productIds.length){
+            return fail(res,400,"STOREFRONT_PRODUCTS_INVALID");
+        }
+
+        const settings=await StorefrontSettings.findOneAndUpdate(
+            {key:"homepage"},
+            {heroProduct:heroProductId,featuredProducts:featuredProductIds},
+            {new:true,upsert:true,runValidators:true,setDefaultsOnInsert:true}
+        ).lean();
+
+        res.status(200).json({
+            success:true,
+            data:{
+                heroProductId:String(settings.heroProduct),
+                featuredProductIds:settings.featuredProducts.map(String),
+            },
+        });
+    }
+    catch(error){
+        console.log(error);
+        fail(res,500,"STOREFRONT_SETTINGS_SAVE_FAILED");
+    }
+}
+
+async function addInspirationMedia(req,res){
+    const files=req.files||[];
+    const paths=files.map((file)=>"/uploads/"+file.filename);
+    if(files.length===0){
+        return fail(res,400,"INSPIRATION_MEDIA_REQUIRED");
+    }
+
+    try{
+        let settings=await StorefrontSettings.findOne({key:"homepage"});
+        if(!settings){
+            settings=new StorefrontSettings({key:"homepage"});
+        }
+        if(settings.inspirationMedia.length+files.length>12){
+            removeFiles(paths);
+            return fail(res,400,"INSPIRATION_MEDIA_LIMIT");
+        }
+
+        settings.inspirationMedia.push(...files.map((file,index)=>({
+            type:file.mimetype.startsWith("video/")?"video":"image",
+            path:paths[index],
+        })));
+        await settings.save();
+
+        res.status(201).json({
+            success:true,
+            data:settings.inspirationMedia,
+        });
+    }
+    catch(error){
+        removeFiles(paths);
+        console.log(error);
+        fail(res,500,"INSPIRATION_MEDIA_SAVE_FAILED");
+    }
+}
+
+async function deleteInspirationMedia(req,res){
+    try{
+        const settings=await StorefrontSettings.findOne({key:"homepage"});
+        if(!settings){
+            return fail(res,404,"INSPIRATION_MEDIA_NOT_FOUND");
+        }
+
+        const index=settings.inspirationMedia.findIndex((media)=>String(media._id)===req.params.id);
+        if(index<0){
+            return fail(res,404,"INSPIRATION_MEDIA_NOT_FOUND");
+        }
+
+        const [removed]=settings.inspirationMedia.splice(index,1);
+        await settings.save();
+        removeFiles([removed.path]);
+
+        res.status(200).json({
+            success:true,
+            data:settings.inspirationMedia,
+        });
+    }
+    catch(error){
+        console.log(error);
+        fail(res,500,"INSPIRATION_MEDIA_DELETE_FAILED");
+    }
+}
+
+module.exports={
+    getPublicHomepageSettings,
+    getAdminHomepageSettings,
+    updateHomepageSettings,
+    addInspirationMedia,
+    deleteInspirationMedia,
+};

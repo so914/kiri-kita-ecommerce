@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import AlertMessage from '../../components/AlertMessage';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import { createProduct } from '../../services/productService';
+import AdminTranslate from '../../components/AdminTranslate';
 
 const initialState = {
   name: '',
@@ -41,7 +42,7 @@ function CreateProductPage({ onBack, onCreated }) {
     if (!form.description.trim()) throw new Error('Description is required');
     if (!form.category.trim()) throw new Error('Category is required');
     const price = Number(form.price);
-    if (Number.isNaN(price) || price < 0) throw new Error('Price must be zero or greater');
+    if (!Number.isSafeInteger(price) || price < 0) throw new Error('Price must be a whole XAF amount of zero or greater');
     const stock = Number(form.stock);
     if (Number.isNaN(stock) || stock < 0) throw new Error('Stock must be zero or greater');
   };
@@ -74,6 +75,7 @@ function CreateProductPage({ onBack, onCreated }) {
   };
 
   return (
+    <AdminTranslate>
     <div className="bg-mist p-6 sm:p-8">
       <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -97,7 +99,7 @@ function CreateProductPage({ onBack, onCreated }) {
         </div>
         <div className="grid gap-5 md:grid-cols-2">
           <div>
-            <label htmlFor="product-price" className="mb-2 block text-sm font-medium text-ink">Price</label>
+            <label htmlFor="product-price" className="mb-2 block text-sm font-medium text-ink">Price (XAF)</label>
             <input id="product-price" name="price" type="number" min="0" step="1" value={form.price} onChange={handleChange} className="w-full border border-line bg-white px-4 py-3 text-sm text-ink outline-none transition focus:border-ink" placeholder="3980" />
           </div>
           <div>
@@ -137,6 +139,7 @@ function CreateProductPage({ onBack, onCreated }) {
         </button>
       </form>
     </div>
+    </AdminTranslate>
   );
 }
 

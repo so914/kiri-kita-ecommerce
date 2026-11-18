@@ -4,8 +4,11 @@ import ConfirmModal from '../../components/ConfirmModal';
 import EmptyState from '../../components/EmptyState';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import { deleteOrder, getOrders } from '../../services/orderService';
+import AdminTranslate from '../../components/AdminTranslate';
+import { useI18n } from '../../context/I18nContext';
 
 function OrdersPage({ onSwitchView, onViewOrder, onEditOrder, onCreateOrder }) {
+  const { formatPrice } = useI18n();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -60,6 +63,7 @@ function OrdersPage({ onSwitchView, onViewOrder, onEditOrder, onCreateOrder }) {
   };
 
   return (
+    <AdminTranslate>
     <div className="space-y-6">
       <div className="bg-mist p-6 sm:p-8">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -122,7 +126,7 @@ function OrdersPage({ onSwitchView, onViewOrder, onEditOrder, onCreateOrder }) {
                     <td className="px-3 py-3 font-medium text-ink">{order._id?.slice(-6)}</td>
                     <td className="px-3 py-3">{order.user?.name || order.user || '—'}</td>
                     <td className="px-3 py-3">{order.products?.length || 0}</td>
-                    <td className="px-3 py-3">¥{order.totalAmount}</td>
+                    <td className="px-3 py-3">{formatPrice(order.totalAmount, order.currency || 'JPY')}</td>
                     <td className="px-3 py-3">{order.status}</td>
                     <td className="px-3 py-3">{order.paymentStatus}</td>
                     <td className="px-3 py-3">
@@ -150,6 +154,7 @@ function OrdersPage({ onSwitchView, onViewOrder, onEditOrder, onCreateOrder }) {
         loading={deleting}
       />
     </div>
+    </AdminTranslate>
   );
 }
 

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import AlertMessage from '../components/AlertMessage';
 import LoadingSpinner from '../components/LoadingSpinner';
+import { useI18n } from '../context/I18nContext';
 import { createOrder, getProducts, getUsers } from '../services/api';
 
 const initialItem = {
@@ -27,6 +28,7 @@ const initialState = {
 };
 
 function CreateOrder() {
+  const { formatPrice } = useI18n();
   const [users, setUsers] = useState([]);
   const [products, setProducts] = useState([]);
   const [form, setForm] = useState(initialState);
@@ -236,7 +238,7 @@ function CreateOrder() {
                       <option value="">Select a product</option>
                       {products.map((product) => (
                         <option key={product._id} value={product._id}>
-                          {product.name} • ¥{product.price} • stock {product.stock}
+                          {product.name} • {formatPrice(product.price)} • stock {product.stock}
                         </option>
                       ))}
                     </select>
@@ -293,7 +295,7 @@ function CreateOrder() {
           <div className="mb-4 flex items-center justify-between">
             <h3 className="text-lg font-semibold text-white">Shipping details</h3>
             <div className="rounded-full border border-slate-700 bg-slate-900 px-3 py-1 text-sm text-slate-300">
-              Total: ¥{calculatedTotal}
+              Total: {formatPrice(calculatedTotal)}
             </div>
           </div>
 

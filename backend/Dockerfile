@@ -17,7 +17,7 @@ RUN npm prune --production && npm cache clean --force
 
 
 # stage 2 : exécution sécurisée en Production
-FROM gcr.io/distroless/nodejs22-debian12
+FROM gcr.io/distroless/nodejs22-debian13:nonroot
 
 WORKDIR /app
 

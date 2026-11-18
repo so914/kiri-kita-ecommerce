@@ -4,43 +4,13 @@ import AlertMessage from '@/components/AlertMessage'
 import LoadingSpinner from '@/components/LoadingSpinner'
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart'
 import { getStats } from '@/services/statsService'
+import { useI18n } from '@/context/I18nContext'
+import AdminTranslate from '@/components/AdminTranslate'
 
 const periods = [7, 30, 90]
 
-const tabs = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'sales', label: 'Sales' },
-  { id: 'orders', label: 'Orders' },
-  { id: 'products', label: 'Products' },
-  { id: 'customers', label: 'Customers' },
-]
-
-const money = new Intl.NumberFormat('ja-JP', { style: 'currency', currency: 'JPY', maximumFractionDigits: 0 })
-
-const trendConfig = {
-  revenue: { label: 'Revenue', color: 'var(--chart-1)' },
-  orders: { label: 'Orders', color: 'var(--chart-3)' },
-}
-
-const statusConfig = {
-  count: { label: 'Orders' },
-  pending: { label: 'Pending', color: 'var(--chart-4)' },
-  confirmed: { label: 'Confirmed', color: 'var(--chart-5)' },
-  shipped: { label: 'Shipped', color: 'var(--chart-3)' },
-  delivered: { label: 'Delivered', color: 'var(--chart-1)' },
-  cancelled: { label: 'Cancelled', color: 'var(--chart-2)' },
-}
-
-const productConfig = {
-  revenue: { label: 'Revenue', color: 'var(--chart-1)' },
-}
-
-const customerConfig = {
-  customers: { label: 'New customers', color: 'var(--chart-1)' },
-}
-
-function shortDate(value) {
-  return value.slice(5).replace('-', '/')
+function shortDate(value, lang) {
+  return new Date(`${value}T00:00:00`).toLocaleDateString(lang, { month: 'numeric', day: 'numeric' })
 }
 
 function Figure({ title, value, hint }) {
@@ -58,12 +28,39 @@ function Empty({ children }) {
 }
 
 function StatsDashboard({ totals, onNavigate }) {
+  const { ta, formatPrice, lang } = useI18n()
   const [days, setDays] = useState(30)
   const [tab, setTab] = useState('overview')
   const [metric, setMetric] = useState('revenue')
   const [stats, setStats] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+
+  const tabs = [
+    { id: 'overview', label: ta('Overview') },
+    { id: 'sales', label: ta('Sales') },
+    { id: 'orders', label: ta('Orders') },
+    { id: 'products', label: ta('Products') },
+    { id: 'customers', label: ta('Customers') },
+  ]
+  const trendConfig = {
+    revenue: { label: ta('Revenue'), color: 'var(--chart-1)' },
+    orders: { label: ta('Orders'), color: 'var(--chart-3)' },
+  }
+  const statusConfig = {
+    count: { label: ta('Orders') },
+    pending: { label: ta('pending'), color: 'var(--chart-4)' },
+    confirmed: { label: ta('confirmed'), color: 'var(--chart-5)' },
+    shipped: { label: ta('shipped'), color: 'var(--chart-3)' },
+    delivered: { label: ta('delivered'), color: 'var(--chart-1)' },
+    cancelled: { label: ta('cancelled'), color: 'var(--chart-2)' },
+  }
+  const productConfig = {
+    revenue: { label: ta('Revenue'), color: 'var(--chart-1)' },
+  }
+  const customerConfig = {
+    customers: { label: ta('New customers'), color: 'var(--chart-1)' },
+  }
 
   useEffect(() => {
     async function load() {
@@ -90,7 +87,7 @@ function StatsDashboard({ totals, onNavigate }) {
     <ChartContainer config={trendConfig} className="aspect-auto h-72 w-full">
       <AreaChart data={stats.revenueByDay}>
         <CartesianGrid vertical={false} />
-        <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={8} minTickGap={24} tickFormatter={shortDate} />
+        <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={8} minTickGap={24} tickFormatter={(value) => shortDate(value, lang)} />
         <ChartTooltip
           cursor={false}
           content={
@@ -100,7 +97,7 @@ function StatsDashboard({ totals, onNavigate }) {
               formatter={(value, name, item) => (
                 <div className="flex w-full items-center justify-between gap-4">
                   <span className="text-muted-foreground">{item.payload.date}</span>
-                  <span className="font-mono font-medium">{metric === 'revenue' ? money.format(value) : value}</span>
+                  <span className="font-mono font-medium">{metric === 'revenue' ? formatPrice(value) : value}</span>
                 </div>
               )}
             />
@@ -119,9 +116,10 @@ function StatsDashboard({ totals, onNavigate }) {
   ) : null
 
   return (
+    <AdminTranslate>
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h2 className="heading text-3xl">Dashboard</h2>
+        <h2 className="heading text-3xl">{ta('Dashboard')}</h2>
         <div className="flex gap-1">
           {periods.map((period) => (
             <button
@@ -130,7 +128,7 @@ function StatsDashboard({ totals, onNavigate }) {
               onClick={() => setDays(period)}
               className={`px-4 py-2 text-sm font-medium transition ${days === period ? 'bg-ink text-white' : 'bg-mist text-muted hover:text-ink'}`}
             >
-              {period} days
+              {ta('{count} days', { count: period })}
             </button>
           ))}
         </div>
@@ -151,24 +149,24 @@ function StatsDashboard({ totals, onNavigate }) {
         ))}
       </div>
 
-      {error ? <AlertMessage type="error" title="Statistics" message={error} /> : null}
-      {loading && !stats ? <LoadingSpinner label="Loading statistics..." /> : null}
+      {error ? <AlertMessage type="error" title={ta('Statistics')} message={error} /> : null}
+      {loading && !stats ? <LoadingSpinner label={ta('Loading statistics...')} /> : null}
 
       {stats ? (
         <div className={loading ? 'opacity-60 transition' : 'transition'}>
           {tab === 'overview' ? (
             <div className="space-y-12">
               <div className="grid gap-8 sm:grid-cols-2 xl:grid-cols-4">
-                <Figure title="Revenue" value={money.format(stats.totals.revenue)} hint={`Average order ${money.format(stats.totals.averageOrder)}`} />
-                <Figure title="Orders" value={stats.totals.orders} hint={`${stats.totals.pendingOrders} pending to process`} />
-                <Figure title="New customers" value={stats.totals.newCustomers} hint={`Last ${stats.days} days`} />
-                <Figure title="Low stock" value={stats.totals.lowStock} hint={`of ${stats.totals.products} products (5 or fewer left)`} />
+                <Figure title={ta('Revenue')} value={formatPrice(stats.totals.revenue)} hint={ta('Average order {amount}', { amount: formatPrice(stats.totals.averageOrder) })} />
+                <Figure title={ta('Orders')} value={stats.totals.orders} hint={ta('{count} pending to process', { count: stats.totals.pendingOrders })} />
+                <Figure title={ta('New customers')} value={stats.totals.newCustomers} hint={ta('Last {count} days', { count: stats.days })} />
+                <Figure title={ta('Low stock')} value={stats.totals.lowStock} hint={ta('of {count} products (5 or fewer left)', { count: stats.totals.products })} />
               </div>
               <div className="grid gap-8 border-t border-line pt-8 sm:grid-cols-3">
                 {[
-                  { id: 'users', label: 'Users', value: totals.users },
-                  { id: 'products', label: 'Products', value: totals.products },
-                  { id: 'orders', label: 'Orders', value: totals.orders },
+                  { id: 'users', label: ta('Users'), value: totals.users },
+                  { id: 'products', label: ta('Products'), value: totals.products },
+                  { id: 'orders', label: ta('Orders'), value: totals.orders },
                 ].map((item) => (
                   <button
                     key={item.id}
@@ -176,7 +174,7 @@ function StatsDashboard({ totals, onNavigate }) {
                     onClick={() => onNavigate(item.id)}
                     className="text-left transition hover:opacity-70"
                   >
-                    <p className="text-sm text-muted">Total {item.label.toLowerCase()}</p>
+                    <p className="text-sm text-muted">{ta('Total {name}', { name: item.label.toLowerCase() })}</p>
                     <p className="mt-2 text-4xl font-bold">{item.value}</p>
                   </button>
                 ))}
@@ -187,7 +185,7 @@ function StatsDashboard({ totals, onNavigate }) {
           {tab === 'sales' ? (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm text-muted">Cancelled orders are excluded</p>
+                <p className="text-sm text-muted">{ta('Cancelled orders are excluded')}</p>
                 <div className="flex gap-1">
                   {Object.entries(trendConfig).map(([key, item]) => (
                     <button
@@ -207,7 +205,7 @@ function StatsDashboard({ totals, onNavigate }) {
 
           {tab === 'orders' ? (
             totalOrders === 0 ? (
-              <Empty>No orders in this period</Empty>
+              <Empty>{ta('No orders in this period')}</Empty>
             ) : (
               <div className="grid items-center gap-10 lg:grid-cols-2">
                 <ChartContainer config={statusConfig} className="mx-auto aspect-auto h-72 w-full max-w-sm">
@@ -226,7 +224,7 @@ function StatsDashboard({ totals, onNavigate }) {
                                   {totalOrders}
                                 </tspan>
                                 <tspan x={viewBox.cx} y={(viewBox.cy || 0) + 24} className="fill-muted-foreground">
-                                  orders
+                                  {ta('Orders')}
                                 </tspan>
                               </text>
                             )
@@ -255,15 +253,15 @@ function StatsDashboard({ totals, onNavigate }) {
           {tab === 'products' ? (
             <div className="space-y-6">
               <Figure
-                title="Low stock"
+                title={ta('Low stock')}
                 value={stats.totals.lowStock}
-                hint={`of ${stats.totals.products} products have 5 or fewer left`}
+                hint={ta('of {count} products have 5 or fewer left', { count: stats.totals.products })}
               />
               {stats.topProducts.length === 0 ? (
-                <Empty>No sales in this period</Empty>
+                <Empty>{ta('No sales in this period')}</Empty>
               ) : (
                 <div>
-                  <p className="mb-2 text-sm text-muted">Top products by revenue</p>
+                  <p className="mb-2 text-sm text-muted">{ta('Top products by revenue')}</p>
                   <ChartContainer config={productConfig} className="aspect-auto h-72 w-full">
                     <BarChart data={stats.topProducts} layout="vertical" margin={{ left: 0, right: 16 }}>
                       <CartesianGrid horizontal={false} />
@@ -278,7 +276,7 @@ function StatsDashboard({ totals, onNavigate }) {
                               <div className="grid gap-1">
                                 <span className="font-medium">{item.payload.name}</span>
                                 <span className="text-muted-foreground">
-                                  {money.format(value)} - {item.payload.quantity} sold
+                                  {formatPrice(value)} - {ta('{count} sold', { count: item.payload.quantity })}
                                 </span>
                               </div>
                             )}
@@ -295,11 +293,11 @@ function StatsDashboard({ totals, onNavigate }) {
 
           {tab === 'customers' ? (
             <div className="space-y-4">
-              <Figure title="New customers" value={stats.totals.newCustomers} hint={`Verified accounts, last ${stats.days} days`} />
+              <Figure title={ta('New customers')} value={stats.totals.newCustomers} hint={ta('Last {count} days', { count: stats.days })} />
               <ChartContainer config={customerConfig} className="aspect-auto h-64 w-full">
                 <BarChart data={stats.customersByDay}>
                   <CartesianGrid vertical={false} />
-                  <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={8} minTickGap={24} tickFormatter={shortDate} />
+                  <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={8} minTickGap={24} tickFormatter={(value) => shortDate(value, lang)} />
                   <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={24} />
                   <ChartTooltip cursor={false} content={<ChartTooltipContent nameKey="customers" />} />
                   <Bar dataKey="customers" fill="var(--color-customers)" radius={0} barSize={18} />
@@ -310,6 +308,7 @@ function StatsDashboard({ totals, onNavigate }) {
         </div>
       ) : null}
     </div>
+    </AdminTranslate>
   )
 }
 

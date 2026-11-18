@@ -2,11 +2,15 @@ import { useEffect, useState } from 'react';
 import AlertMessage from '../../components/AlertMessage';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import { getOrderById } from '../../services/orderService';
+import AdminTranslate from '../../components/AdminTranslate';
+import { useI18n } from '../../context/I18nContext';
 
 function OrderDetails({ orderId, onBack }) {
+  const { formatPrice } = useI18n();
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const currency = order?.currency || 'JPY';
 
   useEffect(() => {
     async function loadOrder() {
@@ -25,6 +29,7 @@ function OrderDetails({ orderId, onBack }) {
   }, [orderId]);
 
   return (
+    <AdminTranslate>
     <div className="bg-mist p-6 sm:p-8">
       <div className="mb-8 flex items-center justify-between gap-3">
         <div>
@@ -68,7 +73,7 @@ function OrderDetails({ orderId, onBack }) {
               </div>
               <div>
                 <p className="text-muted">Total amount</p>
-                <p className="mt-1 font-semibold text-ink">¥{order.totalAmount}</p>
+                <p className="mt-1 font-semibold text-ink">{formatPrice(order.totalAmount, currency)}</p>
               </div>
             </div>
           </div>
@@ -86,8 +91,8 @@ function OrderDetails({ orderId, onBack }) {
                       <p className="text-xs text-muted">Qty: {item.quantity}</p>
                     </div>
                     <div className="text-right">
-                      <p>Price: ¥{item.price}</p>
-                      <p className="font-semibold text-ink">Subtotal: ¥{subtotal}</p>
+                      <p>Price: {formatPrice(item.price, currency)}</p>
+                      <p className="font-semibold text-ink">Subtotal: {formatPrice(subtotal, currency)}</p>
                     </div>
                   </div>
                 );
@@ -108,6 +113,7 @@ function OrderDetails({ orderId, onBack }) {
         </div>
       ) : null}
     </div>
+    </AdminTranslate>
   );
 }
 

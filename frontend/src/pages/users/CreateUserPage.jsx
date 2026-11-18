@@ -2,6 +2,7 @@ import { useState } from 'react';
 import AlertMessage from '../../components/AlertMessage';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import { createUser } from '../../services/userService';
+import AdminTranslate from '../../components/AdminTranslate';
 
 const initialState = {
   name: '',
@@ -55,6 +56,7 @@ function CreateUserPage({ onBack, onCreated }) {
   };
 
   return (
+    <AdminTranslate>
     <div className="bg-mist p-6 sm:p-8">
       <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -87,6 +89,7 @@ function CreateUserPage({ onBack, onCreated }) {
         </button>
       </form>
     </div>
+    </AdminTranslate>
   );
 }
 

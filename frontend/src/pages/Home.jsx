@@ -4,6 +4,7 @@ import StatsDashboard from '../components/dashboard/StatsDashboard';
 import { getOrders } from '../services/orderService';
 import { getProducts } from '../services/productService';
 import { getUsers } from '../services/userService';
+import AdminTranslate from '../components/AdminTranslate';
 
 function Home({ onNavigate }) {
   const [totals, setTotals] = useState({ users: 0, products: 0, orders: 0 });
@@ -32,10 +33,12 @@ function Home({ onNavigate }) {
   }, []);
 
   return (
+    <AdminTranslate>
     <div className="space-y-6">
       {error ? <AlertMessage type="error" title="Connection issue" message={error} /> : null}
       <StatsDashboard totals={totals} onNavigate={onNavigate} />
     </div>
+    </AdminTranslate>
   );
 }
 

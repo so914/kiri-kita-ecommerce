@@ -4,8 +4,11 @@ import ConfirmModal from '../../components/ConfirmModal';
 import EmptyState from '../../components/EmptyState';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import { deleteUser, getUsers } from '../../services/userService';
+import AdminTranslate from '../../components/AdminTranslate';
+import { useI18n } from '../../context/I18nContext';
 
 function UsersPage({ onSwitchView, onViewUser, onEditUser, onCreateUser }) {
+  const { lang } = useI18n();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -55,6 +58,7 @@ function UsersPage({ onSwitchView, onViewUser, onEditUser, onCreateUser }) {
   };
 
   return (
+    <AdminTranslate>
     <div className="space-y-6">
       <div className="bg-mist p-6 sm:p-8">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -117,7 +121,7 @@ function UsersPage({ onSwitchView, onViewUser, onEditUser, onCreateUser }) {
                     <td className="px-3 py-3 font-medium text-ink">{user.name}</td>
                     <td className="px-3 py-3">{user.email}</td>
                     <td className="px-3 py-3">{user.age ?? '—'}</td>
-                    <td className="px-3 py-3">{user.createdAt ? new Date(user.createdAt).toLocaleDateString() : '—'}</td>
+                    <td className="px-3 py-3">{user.createdAt ? new Date(user.createdAt).toLocaleDateString(lang) : '—'}</td>
                     <td className="px-3 py-3">
                       <div className="flex flex-wrap gap-2">
                         <button type="button" onClick={() => onViewUser(user._id)} className="border border-line px-3 py-1.5 text-xs font-semibold text-muted transition hover:bg-mist">View</button>
@@ -143,6 +147,7 @@ function UsersPage({ onSwitchView, onViewUser, onEditUser, onCreateUser }) {
         loading={deleting}
       />
     </div>
+    </AdminTranslate>
   );
 }
 

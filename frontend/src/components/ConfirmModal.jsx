@@ -1,4 +1,7 @@
-function ConfirmModal({ isOpen, title, message, confirmText = 'Confirm', cancelText = 'Cancel', onConfirm, onCancel, loading = false }) {
+import { useI18n } from '../context/I18nContext';
+
+function ConfirmModal({ isOpen, title, message, confirmText, cancelText, onConfirm, onCancel, loading = false }) {
+  const { ta } = useI18n();
   if (!isOpen) return null;
 
   return (
@@ -12,7 +15,7 @@ function ConfirmModal({ isOpen, title, message, confirmText = 'Confirm', cancelT
             onClick={onCancel}
             className="border border-line px-4 py-2 text-sm font-medium text-muted transition hover:bg-mist"
           >
-            {cancelText}
+            {cancelText || ta('Cancel')}
           </button>
           <button
             type="button"
@@ -20,7 +23,7 @@ function ConfirmModal({ isOpen, title, message, confirmText = 'Confirm', cancelT
             disabled={loading}
             className="bg-accent px-4 py-2 text-sm font-semibold text-ink transition hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-70"
           >
-            {loading ? 'Deleting...' : confirmText}
+            {loading ? ta('Deleting...') : confirmText || ta('Confirm')}
           </button>
         </div>
       </div>

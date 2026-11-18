@@ -1,35 +1,72 @@
-import { ArrowUpRight } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import FeaturedProducts from '../../components/storefront/FeaturedProducts';
+import InspirationGallery from '../../components/storefront/InspirationGallery';
+import NewsletterSignup from '../../components/storefront/NewsletterSignup';
+import Reveal from '../../components/storefront/Reveal';
+import ShopNotes from '../../components/storefront/ShopNotes';
+import StorefrontHero from '../../components/storefront/StorefrontHero';
 import ProductCard from '../../components/ProductCard';
 import ShopEmpty from '../../components/ShopEmpty';
 import ShopNotice from '../../components/ShopNotice';
 import ShopSpinner from '../../components/ShopSpinner';
+import AnimatedSectionHeading from '../../components/storefront/AnimatedSectionHeading';
 import { useI18n } from '../../context/I18nContext';
-import { imageUrl } from '../../services/api';
-import { getShopProducts } from '../../services/shopService';
+import { getPublicHomepageSettings, getShopProducts } from '../../services/shopService';
 import { categories } from '../../utils/categories';
 
-function scrollToCatalog() {
-  document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' });
+function scrollToSection(sectionId) {
+  document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
 }
 
 function ShopHome() {
   const { t, tError, tCategory } = useI18n();
   const [searchParams, setSearchParams] = useSearchParams();
   const [products, setProducts] = useState([]);
+  const [homepageSettings, setHomepageSettings] = useState({ heroProduct: null, featuredProducts: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [settingsError, setSettingsError] = useState('');
+  const [visibleCount, setVisibleCount] = useState(8);
+  const pendingScrollTarget = useRef('');
+  const loadingRef = useRef(loading);
+  loadingRef.current = loading;
 
   const category = searchParams.get('cat') || 'all';
   const sort = searchParams.get('sort') || 'new';
   const query = (searchParams.get('q') || '').toLowerCase();
+
+  const requestScroll = useCallback((sectionId) => {
+    if (loadingRef.current) {
+      pendingScrollTarget.current = sectionId;
+      return;
+    }
+    scrollToSection(sectionId);
+  }, []);
+
+  useEffect(() => {
+    if (loading || !pendingScrollTarget.current) return;
+    const sectionId = pendingScrollTarget.current;
+    pendingScrollTarget.current = '';
+    requestAnimationFrame(() => scrollToSection(sectionId));
+  }, [loading]);
+
+  useEffect(() => {
+    setVisibleCount(8);
+  }, [category, query, sort]);
 
   useEffect(() => {
     async function load() {
       try {
         const response = await getShopProducts();
         setProducts(response.data || []);
+        try {
+          const settingsResponse = await getPublicHomepageSettings();
+          setHomepageSettings(settingsResponse.data || { heroProduct: null, featuredProducts: [] });
+          setSettingsError('');
+        } catch (settingsLoadError) {
+          setSettingsError(tError(settingsLoadError));
+        }
       } catch (err) {
         setError(tError(err));
       } finally {
@@ -37,13 +74,13 @@ function ShopHome() {
       }
     }
     load();
-  }, []);
+  }, [tError]);
 
   useEffect(() => {
     if (searchParams.get('cat') || searchParams.get('q')) {
-      scrollToCatalog();
+      requestScroll('catalog');
     }
-  }, [searchParams]);
+  }, [searchParams, requestScroll]);
 
   const updateParam = (name, value, defaultValue) => {
     const next = new URLSearchParams(searchParams);
@@ -73,70 +110,50 @@ function ShopHome() {
     return list;
   }, [products, query, category, sort]);
 
-  return (
-    <div className="space-y-20">
-      <section className="grid items-center gap-10 bg-mist lg:grid-cols-2">
-        <div className="space-y-6 px-6 py-12 sm:px-12 lg:py-20">
-          <h1 className="heading text-4xl sm:text-5xl xl:text-6xl">{t('hero.title')}</h1>
-          <p className="max-w-md text-base text-muted">{t('hero.subtitle')}</p>
-          <button type="button" onClick={scrollToCatalog} className="btn">
-            {t('hero.cta')}
-          </button>
-        </div>
-        <div className="grid grid-cols-2 gap-4 p-6 sm:p-12 lg:pl-0" style={{ alignItems: 'flex-start' }}>
-  <div className="aspect-[4/5] overflow-hidden ">
-    <img src="/pull.png" alt="Shoto MHA" className="h-full w-full object-cover" />
-  </div>
-  <div className="aspect-[4/5] overflow-hidden " style={{ marginTop: '5rem' }}>
-    <img src="/gojo.png" alt="Gojo JJK" className="h-full w-full object-cover" />
-  </div>
-</div>
-      </section>
+  const defaultFeaturedProducts = products
+    .filter((product) => product.stock > 0 && product.images?.[0])
+    .slice(0, 4);
+  const featuredProducts = homepageSettings.featuredProducts.length === 4
+    ? homepageSettings.featuredProducts
+    : defaultFeaturedProducts;
+  const inspirationMedia = homepageSettings.inspirationMedia?.length
+    ? homepageSettings.inspirationMedia
+    : products
+      .filter((product) => product.images?.[0])
+      .slice(0, 4)
+      .map((product) => ({
+        _id: `product-${product._id}`,
+        type: 'image',
+        path: product.images[0],
+      }));
+  const visibleProducts = filtered.slice(0, visibleCount);
 
-      <section className="space-y-8">
-        <h2 className="heading text-3xl sm:text-4xl">{t('home.categories')}</h2>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-          {categories
-            .filter((key) => key !== 'other')
-            .map((key) => {
-              const sample = products.find((product) => product.category === key && product.images?.[0]);
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => updateParam('cat', key, 'all')}
-                  className="group text-left"
-                >
-                  <div className="aspect-[4/5] overflow-hidden bg-mist">
-                    {sample ? (
-                      <img
-                        src={imageUrl(sample.images[0])}
-                        alt=""
-                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                      />
-                    ) : null}
-                  </div>
-                  <div className="mt-3 flex items-center justify-between gap-2">
-                    <span className="font-semibold">{tCategory(key)}</span>
-                    <ArrowUpRight size={18} className="text-muted transition group-hover:text-ink" />
-                  </div>
-                </button>
-              );
-            })}
-        </div>
-      </section>
+  return (
+    <div className="space-y-20 sm:space-y-24">
+      <StorefrontHero
+        product={loading ? null : homepageSettings.heroProduct || products.find((product) => product.images?.[0])}
+        onShop={() => requestScroll('catalog')}
+        onAbout={() => requestScroll('home-notes')}
+      />
+
+      {settingsError ? <ShopNotice type="error" message={settingsError} /> : null}
+
+      <FeaturedProducts products={featuredProducts} />
 
       <section id="catalog" className="scroll-mt-28 space-y-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 className="heading text-3xl sm:text-4xl">{t('home.catalog')}</h2>
+            <p className="mb-2 text-[10px] font-medium uppercase tracking-[0.2em] text-[#795a49]">{t('home.catalogLabel')}</p>
+            <AnimatedSectionHeading className="font-display text-3xl font-medium tracking-[-0.04em] sm:text-4xl">
+              {t('home.catalog')}
+            </AnimatedSectionHeading>
             {!loading ? <p className="mt-2 text-sm text-muted">{t('home.results', { count: filtered.length })}</p> : null}
           </div>
           <select
             value={sort}
             onChange={(event) => updateParam('sort', event.target.value, 'new')}
             aria-label={t('home.sort')}
-            className="bg-mist px-4 py-3 text-sm font-medium outline-none sm:w-52"
+            className="border-b border-[#eaeaea] bg-transparent py-3 text-sm font-medium outline-none focus:border-ink sm:w-52"
           >
             <option value="new">{t('sort.new')}</option>
             <option value="priceAsc">{t('sort.priceAsc')}</option>
@@ -144,14 +161,14 @@ function ShopHome() {
           </select>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-x-5 gap-y-3 border-b border-[#eaeaea] pb-4">
           {['all', ...presentCategories].map((key) => (
             <button
               key={key}
               type="button"
               onClick={() => updateParam('cat', key, 'all')}
-              className={`px-4 py-2 text-sm font-medium transition ${
-                category === key ? 'bg-ink text-white' : 'bg-mist text-muted hover:text-ink'
+              className={`border-b pb-2 text-sm transition ${
+                category === key ? 'border-ink font-medium text-ink' : 'border-transparent text-muted hover:text-ink'
               }`}
             >
               {key === 'all' ? t('home.all') : tCategory(key)}
@@ -171,13 +188,34 @@ function ShopHome() {
         ) : filtered.length === 0 ? (
           <ShopEmpty title={t('home.noneTitle')} message={t('home.noneMessage')} />
         ) : (
-          <div className="grid grid-cols-2 gap-x-5 gap-y-10 lg:grid-cols-3 xl:grid-cols-4">
-            {filtered.map((product) => (
+          <>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-3 xl:grid-cols-4">
+            {visibleProducts.map((product) => (
               <ProductCard key={product._id} product={product} />
             ))}
-          </div>
+            </div>
+            {visibleCount < filtered.length ? (
+              <div className="flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((count) => Math.min(count + 8, filtered.length))}
+                  className="border-b border-ink pb-2 text-sm font-medium transition-colors hover:text-[#795a49]"
+                >
+                  {t('home.loadMore')}
+                </button>
+              </div>
+            ) : null}
+          </>
         )}
       </section>
+
+      <InspirationGallery media={inspirationMedia} />
+
+      <ShopNotes />
+
+      <Reveal>
+        <NewsletterSignup />
+      </Reveal>
     </div>
   );
 }

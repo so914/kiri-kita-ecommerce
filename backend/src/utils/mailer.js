@@ -9,7 +9,7 @@ const transporter=nodemailer.createTransport({
     },
 });
 
-const shopName=process.env.SHOP_NAME||"Kiri KITA";
+const shopName=process.env.SHOP_NAME||"Kiri Kita";
 const frontendUrl=process.env.FRONTEND_URL||"http://localhost:5173";
 const adminLanguage=texts[process.env.ADMIN_LANGUAGE]?process.env.ADMIN_LANGUAGE:"fr";
 
@@ -25,8 +25,8 @@ function esc(value){
         .replace(/"/g,"&quot;");
 }
 
-function money(value,lang){
-    return new Intl.NumberFormat(tx(lang).locale,{style:"currency",currency:"JPY",maximumFractionDigits:0}).format(value);
+function money(value,lang,currency="JPY"){
+    return new Intl.NumberFormat(tx(lang).locale,{style:"currency",currency,maximumFractionDigits:0}).format(value);
 }
 
 function layout(title,content){
@@ -55,17 +55,18 @@ function button(url,label){
 
 function itemsTable(order,lang){
     const t=tx(lang);
+    const currency=order.currency||"JPY";
     const rows=order.products.map((item)=>{
         const name=item.product&&item.product.name?item.product.name:t.item;
         return `<tr>
 <td style="padding:6px 0;border-bottom:1px solid #e4e1dc">${esc(name)} x ${item.quantity}</td>
-<td style="padding:6px 0;border-bottom:1px solid #e4e1dc;text-align:right">${money(item.price*item.quantity,lang)}</td>
+<td style="padding:6px 0;border-bottom:1px solid #e4e1dc;text-align:right">${money(item.price*item.quantity,lang,currency)}</td>
 </tr>`;
     }).join("");
 
     return `<table style="width:100%;border-collapse:collapse;font-size:14px;color:#444444">
 ${rows}
-<tr><td style="padding:10px 0;font-weight:bold">${esc(t.total)}</td><td style="padding:10px 0;text-align:right;font-weight:bold">${money(order.totalAmount,lang)}</td></tr>
+<tr><td style="padding:10px 0;font-weight:bold">${esc(t.total)}</td><td style="padding:10px 0;text-align:right;font-weight:bold">${money(order.totalAmount,lang,currency)}</td></tr>
 </table>`;
 }
 

@@ -4,11 +4,14 @@ import LoadingSpinner from '../../components/LoadingSpinner';
 import { updateOrder } from '../../services/orderService';
 import { getProducts } from '../../services/productService';
 import { getUsers } from '../../services/userService';
+import AdminTranslate from '../../components/AdminTranslate';
+import { useI18n } from '../../context/I18nContext';
 
 const initialItem = { product: '', quantity: 1, price: '' };
 const initialShipping = { address: '', city: '', state: '', pincode: '' };
 
 function EditOrder({ order, onCancel, onUpdated }) {
+  const { formatPrice } = useI18n();
   const [users, setUsers] = useState([]);
   const [products, setProducts] = useState([]);
   const [form, setForm] = useState({
@@ -138,6 +141,7 @@ function EditOrder({ order, onCancel, onUpdated }) {
   if (loading) return <LoadingSpinner label="Loading order form..." />;
 
   return (
+    <AdminTranslate>
     <div className="bg-mist p-6 sm:p-8">
       <div className="mb-8 flex items-center justify-between">
         <div>
@@ -183,7 +187,7 @@ function EditOrder({ order, onCancel, onUpdated }) {
                   <label htmlFor={`edit-product-${index}`} className="mb-2 block text-sm font-medium text-ink">Product</label>
                   <select id={`edit-product-${index}`} name="product" value={item.product} onChange={(event) => handleItemChange(index, event)} className="w-full border border-line bg-white px-4 py-3 text-sm text-ink outline-none transition focus:border-ink">
                     <option value="">Select a product</option>
-                    {products.map((product) => <option key={product._id} value={product._id}>{product.name} • ¥{product.price} • stock {product.stock}</option>)}
+                    {products.map((product) => <option key={product._id} value={product._id}>{product.name} • {formatPrice(product.price)} • stock {product.stock}</option>)}
                   </select>
                 </div>
                 <div>
@@ -191,8 +195,8 @@ function EditOrder({ order, onCancel, onUpdated }) {
                   <input id={`edit-quantity-${index}`} name="quantity" type="number" min="1" value={item.quantity} onChange={(event) => handleItemChange(index, event)} className="w-full border border-line bg-white px-4 py-3 text-sm text-ink outline-none transition focus:border-ink" />
                 </div>
                 <div>
-                  <label htmlFor={`edit-price-${index}`} className="mb-2 block text-sm font-medium text-ink">Price</label>
-                  <input id={`edit-price-${index}`} name="price" type="number" min="0" step="0.01" value={item.price} onChange={(event) => handleItemChange(index, event)} className="w-full border border-line bg-white px-4 py-3 text-sm text-ink outline-none transition focus:border-ink" placeholder={products.find((prod) => prod._id === item.product)?.price ?? '0'} />
+                  <label htmlFor={`edit-price-${index}`} className="mb-2 block text-sm font-medium text-ink">Price (XAF)</label>
+                  <input id={`edit-price-${index}`} name="price" type="number" min="0" step="1" value={item.price} onChange={(event) => handleItemChange(index, event)} className="w-full border border-line bg-white px-4 py-3 text-sm text-ink outline-none transition focus:border-ink" placeholder={products.find((prod) => prod._id === item.product)?.price ?? '0'} />
                 </div>
                 <div className="flex items-end">
                   <button type="button" onClick={() => removeItem(index)} className="border border-accent px-3 py-2 text-sm font-medium text-accent transition hover:bg-mist">Remove</button>
@@ -205,7 +209,7 @@ function EditOrder({ order, onCancel, onUpdated }) {
         <div className="border border-line bg-mist p-4">
           <div className="mb-4 flex items-center justify-between">
             <h3 className="text-lg font-semibold text-ink">Shipping details</h3>
-            <div className="bg-mist px-3 py-1 text-sm text-muted">Total: ¥{calculatedTotal}</div>
+            <div className="bg-mist px-3 py-1 text-sm text-muted">Total: {formatPrice(calculatedTotal)}</div>
           </div>
           <div className="grid gap-5 md:grid-cols-2">
             <div className="md:col-span-2">
@@ -233,6 +237,8 @@ function EditOrder({ order, onCancel, onUpdated }) {
                 <option value="MobileMoney">MobileMoney</option>
                 <option value="Konbini">Konbini</option>
                 <option value="BankTransfer">BankTransfer</option>
+                <option value="StripeTest">StripeTest</option>
+                <option value="MTNMoMo">MTNMoMo</option>
               </select>
             </div>
             <div>
@@ -251,6 +257,7 @@ function EditOrder({ order, onCancel, onUpdated }) {
         </button>
       </form>
     </div>
+    </AdminTranslate>
   );
 }
 

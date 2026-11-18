@@ -5,8 +5,11 @@ import EmptyState from '../../components/EmptyState';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import { imageUrl } from '../../services/api';
 import { deleteProduct, getProducts } from '../../services/productService';
+import AdminTranslate from '../../components/AdminTranslate';
+import { useI18n } from '../../context/I18nContext';
 
 function ProductsPage({ onSwitchView, onViewProduct, onEditProduct, onCreateProduct }) {
+  const { formatPrice } = useI18n();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -62,6 +65,7 @@ function ProductsPage({ onSwitchView, onViewProduct, onEditProduct, onCreateProd
   };
 
   return (
+    <AdminTranslate>
     <div className="space-y-6">
       <div className="bg-mist p-6 sm:p-8">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -106,7 +110,7 @@ function ProductsPage({ onSwitchView, onViewProduct, onEditProduct, onCreateProd
                 <tr className="text-left text-muted">
                   <th className="px-3 py-3 font-medium">Name</th>
                   <th className="px-3 py-3 font-medium">Category</th>
-                  <th className="px-3 py-3 font-medium">Price</th>
+                  <th className="px-3 py-3 font-medium">Price (XAF)</th>
                   <th className="px-3 py-3 font-medium">Stock</th>
                   <th className="px-3 py-3 font-medium">Availability</th>
                   <th className="px-3 py-3 font-medium">Actions</th>
@@ -125,7 +129,7 @@ function ProductsPage({ onSwitchView, onViewProduct, onEditProduct, onCreateProd
                       </div>
                     </td>
                     <td className="px-3 py-3">{product.category}</td>
-                    <td className="px-3 py-3">¥{product.price}</td>
+                    <td className="px-3 py-3">{formatPrice(product.price)}</td>
                     <td className="px-3 py-3">{product.stock}</td>
                     <td className="px-3 py-3">
                       <span className={`px-3 py-1 text-xs font-semibold ${product.isavail ? ' text-ink' : ' text-accent'}`}>
@@ -157,6 +161,7 @@ function ProductsPage({ onSwitchView, onViewProduct, onEditProduct, onCreateProd
         loading={deleting}
       />
     </div>
+    </AdminTranslate>
   );
 }
 

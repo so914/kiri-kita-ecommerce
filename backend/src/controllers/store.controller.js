@@ -8,6 +8,12 @@ const {
     notify,
 }=require("../utils/mailer");
 const {fail}=require("../utils/respond");
+const {
+    CURRENCY,
+    PaymentError,
+    createStripeCheckout,
+    requestMomoPayment,
+}=require("../services/payment.service");
 
 async function ratingsByProduct(match){
     const rows=await Review.aggregate([
@@ -129,17 +135,22 @@ async function deleteReview(req,res){
 
 async function createOrder(req,res){
     const reserved=[];
+    let order;
 
     try{
         const items=Array.isArray(req.body.items)?req.body.items:[];
         const address=req.body.shippingAddress||{};
         const paymentMethod=req.body.paymentMethod;
+        const onlinePayment=["StripeTest","MTNMoMo"].includes(paymentMethod);
 
         if(items.length===0||items.length>50){
             return fail(res,400,"CART_EMPTY");
         }
-        if(!["COD","Konbini","BankTransfer"].includes(paymentMethod)){
+        if(!["COD","Konbini","BankTransfer","StripeTest","MTNMoMo"].includes(paymentMethod)){
             return fail(res,400,"PAYMENT_INVALID");
+        }
+        if(paymentMethod==="MTNMoMo"&&!String(req.body.paymentPhone||"").trim()){
+            return fail(res,400,"PAYMENT_PHONE_INVALID");
         }
 
         const shippingAddress={
@@ -178,6 +189,12 @@ async function createOrder(req,res){
             lines.push({product,quantity});
         }
 
+        const totalAmount=lines.reduce((sum,line)=>sum+line.product.price*line.quantity,0);
+        if(onlinePayment&&(!Number.isSafeInteger(totalAmount)||totalAmount<1
+            ||lines.some((line)=>!Number.isSafeInteger(line.product.price)||line.product.price<1))){
+            throw new PaymentError("PAYMENT_AMOUNT_INVALID",400);
+        }
+
         for(const line of lines){
             const result=await Product.updateOne(
                 {_id:line.product._id,isavail:true,stock:{$gte:line.quantity}},
@@ -192,9 +209,7 @@ async function createOrder(req,res){
             reserved.push(line);
         }
 
-        const totalAmount=lines.reduce((sum,line)=>sum+line.product.price*line.quantity,0);
-
-        const order=await Order.create({
+        order=await Order.create({
             user:req.user._id,
             products:lines.map((line)=>({
                 product:line.product._id,
@@ -202,20 +217,49 @@ async function createOrder(req,res){
                 price:line.product.price,
             })),
             totalAmount,
+            currency:CURRENCY,
             shippingAddress,
             paymentMethod,
         });
 
-        await order.populate("products.product");
+        if(paymentMethod==="StripeTest"){
+            const checkoutUrl=await createStripeCheckout(order);
+            res.status(201).json({
+                success:true,
+                data:{orderId:String(order._id),paymentStatus:order.paymentStatus,checkoutUrl},
+            });
+            return;
+        }
 
+        if(paymentMethod==="MTNMoMo"){
+            const result=await requestMomoPayment(order,req.body.paymentPhone);
+            res.status(201).json({
+                success:true,
+                data:{orderId:String(order._id),paymentStatus:order.paymentStatus,paymentRequestPending:result.uncertain},
+            });
+            return;
+        }
+
+        await order.populate("products.product");
         notify(sendOrderConfirmationMail(order,req.user));
         notify(sendNewOrderAdminMail(order,req.user));
 
         res.status(201).json({success:true,data:order});
     }
     catch(error){
+        if(order&&(error instanceof PaymentError||!order.paymentReference)){
+            try{
+                await Order.deleteOne({_id:order._id});
+            }
+            catch(cleanupError){
+                console.log(cleanupError);
+            }
+        }
         for(const line of reserved){
             await Product.updateOne({_id:line.product._id},{$inc:{stock:line.quantity}});
+        }
+        if(error instanceof PaymentError){
+            return fail(res,error.status,error.code);
         }
         if(error.status){
             return fail(res,error.status,error.message,{product:error.product});

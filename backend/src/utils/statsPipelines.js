@@ -1,6 +1,6 @@
 function revenuePipeline(since,timezone){
     return [
-        {$match:{createdAt:{$gte:since},status:{$ne:"cancelled"}}},
+        {$match:{createdAt:{$gte:since},status:{$ne:"cancelled"},currency:"XAF"}},
         {$group:{
             _id:{$dateToString:{format:"%Y-%m-%d",date:"$createdAt",timezone}},
             revenue:{$sum:"$totalAmount"},
@@ -18,7 +18,7 @@ function statusPipeline(since){
 
 function topProductsPipeline(since){
     return [
-        {$match:{createdAt:{$gte:since},status:{$ne:"cancelled"}}},
+        {$match:{createdAt:{$gte:since},status:{$ne:"cancelled"},currency:"XAF"}},
         {$unwind:"$products"},
         {$group:{
             _id:"$products.product",

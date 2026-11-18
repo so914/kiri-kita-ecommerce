@@ -4,13 +4,24 @@ import ShopNotice from './ShopNotice';
 import AuthCard, { buttonClass, inputClass } from './AuthCard';
 import ShopSpinner from './ShopSpinner';
 import { useAuth } from '../context/AuthContext';
-import { useI18n } from '../context/I18nContext';
+import { languages, useI18n } from '../context/I18nContext';
 import { loginCustomer, resendLoginCode, verifyLoginCode } from '../services/shopService';
+import AdminTranslate from './AdminTranslate';
 
 function Page({ children }) {
+  const { lang, setLang, ta } = useI18n();
+
   return (
-    <div className="min-h-screen bg-white px-4 py-16">
-      {children}
+    <div className="relative min-h-screen bg-white px-4 py-16">
+      <select
+        value={lang}
+        onChange={(event) => setLang(event.target.value)}
+        aria-label={ta('Language')}
+        className="absolute right-4 top-4 bg-transparent text-sm font-medium outline-none sm:right-6"
+      >
+        {languages.map((item) => <option key={item.code} value={item.code}>{item.label}</option>)}
+      </select>
+      <AdminTranslate>{children}</AdminTranslate>
     </div>
   );
 }

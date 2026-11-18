@@ -40,6 +40,14 @@ export function getShopProducts() {
   return request('/store/products');
 }
 
+export function getPublicHomepageSettings() {
+  return request('/store/homepage-settings');
+}
+
+export function subscribeNewsletter(payload) {
+  return post('/store/newsletter', payload);
+}
+
 export function getShopProduct(id) {
   return request(`/store/products/${id}`);
 }
@@ -61,4 +69,8 @@ export function placeOrder(token, payload) {
 
 export function getMyOrders(token) {
   return request('/store/orders', { token });
+}
+
+export function getOrderPaymentStatus(token, orderId) {
+  return request(`/store/orders/${orderId}/payment-status`, { token });
 }

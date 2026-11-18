@@ -3,8 +3,11 @@ import AlertMessage from '../../components/AlertMessage';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import { imageUrl } from '../../services/api';
 import { getProductById } from '../../services/productService';
+import AdminTranslate from '../../components/AdminTranslate';
+import { useI18n } from '../../context/I18nContext';
 
 function ProductDetails({ productId, onBack }) {
+  const { lang, formatPrice } = useI18n();
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -26,6 +29,7 @@ function ProductDetails({ productId, onBack }) {
   }, [productId]);
 
   return (
+    <AdminTranslate>
     <div className="bg-mist p-6 sm:p-8">
       <div className="mb-8 flex items-center justify-between gap-3">
         <div>
@@ -51,8 +55,8 @@ function ProductDetails({ productId, onBack }) {
               <p className="mt-1 font-semibold text-ink">{product.category}</p>
             </div>
             <div>
-              <p className="text-muted">Price</p>
-              <p className="mt-1 font-semibold text-ink">¥{product.price}</p>
+              <p className="text-muted">Price (XAF)</p>
+              <p className="mt-1 font-semibold text-ink">{formatPrice(product.price)}</p>
             </div>
             <div>
               <p className="text-muted">Stock</p>
@@ -64,7 +68,7 @@ function ProductDetails({ productId, onBack }) {
             </div>
             <div>
               <p className="text-muted">Created</p>
-              <p className="mt-1 font-semibold text-ink">{product.createdAt ? new Date(product.createdAt).toLocaleString() : '—'}</p>
+              <p className="mt-1 font-semibold text-ink">{product.createdAt ? new Date(product.createdAt).toLocaleString(lang) : '—'}</p>
             </div>
           </div>
           {product.images?.length > 0 ? (
@@ -82,6 +86,7 @@ function ProductDetails({ productId, onBack }) {
         </div>
       ) : null}
     </div>
+    </AdminTranslate>
   );
 }
 

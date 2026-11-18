@@ -13,6 +13,7 @@ import OrdersPage from './pages/orders/OrdersPage';
 import CreateOrderPage from './pages/orders/CreateOrderPage';
 import EditOrder from './pages/orders/EditOrder';
 import OrderDetails from './pages/orders/OrderDetails';
+import StorefrontSettingsPage from './pages/StorefrontSettingsPage';
 
 function AdminApp() {
   const [activeView, setActiveView] = useState('home');
@@ -82,6 +83,10 @@ function AdminApp() {
         return <EditOrder order={editingOrder} onCancel={() => setEditingOrder(null)} onUpdated={() => { setEditingOrder(null); setOrdersView('list'); }} />;
       }
       return <OrdersPage onSwitchView={setOrdersView} onViewOrder={(id) => { setSelectedOrderId(id); setOrdersView('details'); }} onEditOrder={(order) => setEditingOrder(order)} onCreateOrder={() => setOrdersView('create')} />;
+    }
+
+    if (activeView === 'storefront') {
+      return <StorefrontSettingsPage />;
     }
 
     return <Home onNavigate={setActiveView} />;

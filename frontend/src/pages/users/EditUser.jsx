@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import AlertMessage from '../../components/AlertMessage';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import { updateUser } from '../../services/userService';
+import AdminTranslate from '../../components/AdminTranslate';
 
 function EditUser({ user, onCancel, onUpdated }) {
   const [form, setForm] = useState({ name: '', email: '', age: '' });
@@ -54,6 +55,7 @@ function EditUser({ user, onCancel, onUpdated }) {
   };
 
   return (
+    <AdminTranslate>
     <div className="bg-mist p-6 sm:p-8">
       <div className="mb-8 flex items-center justify-between">
         <div>
@@ -84,6 +86,7 @@ function EditUser({ user, onCancel, onUpdated }) {
         </button>
       </form>
     </div>
+    </AdminTranslate>
   );
 }
 

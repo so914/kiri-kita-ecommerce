@@ -53,7 +53,9 @@ function MyOrdersPage() {
         />
       ) : (
         <div className="divide-y divide-line border-y border-line">
-          {orders.map((order) => (
+          {orders.map((order) => {
+            const currency = order.currency || 'JPY';
+            return (
             <div key={order._id} className="py-8">
               <div className="flex flex-wrap items-baseline justify-between gap-3">
                 <div>
@@ -75,7 +77,7 @@ function MyOrdersPage() {
                     <p className="flex-1 text-sm">
                       {item.product?.name || t('orders.deletedItem')} <span className="text-muted">x {item.quantity}</span>
                     </p>
-                    <p className="text-sm font-medium">{formatPrice(item.price * item.quantity)}</p>
+                    <p className="text-sm font-medium">{formatPrice(item.price * item.quantity, currency)}</p>
                   </div>
                 ))}
               </div>
@@ -84,10 +86,11 @@ function MyOrdersPage() {
                   {t(`payment.${order.paymentMethod}`)}
                   {order.paymentStatus === 'paid' ? t('orders.paid') : ''}
                 </span>
-                <span className="text-xl font-bold text-ink">{formatPrice(order.totalAmount)}</span>
+                <span className="text-xl font-bold text-ink">{formatPrice(order.totalAmount, currency)}</span>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

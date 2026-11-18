@@ -11,11 +11,13 @@ import CartPage from './pages/shop/CartPage';
 import CheckoutPage from './pages/shop/CheckoutPage';
 import LoginPage from './pages/shop/LoginPage';
 import MyOrdersPage from './pages/shop/MyOrdersPage';
+import PaymentResultPage from './pages/shop/PaymentResultPage';
 import ProductPage from './pages/shop/ProductPage';
 import RegisterPage from './pages/shop/RegisterPage';
 import ShopHome from './pages/shop/ShopHome';
 import VerifyEmailPage from './pages/shop/VerifyEmailPage';
 import VerifyLoginPage from './pages/shop/VerifyLoginPage';
+import { LegalNoticePage, PrivacyPolicyPage } from './pages/shop/LegalPages';
 
 const AdminApp = lazy(() => import('./AdminApp'));
 
@@ -44,10 +46,13 @@ function App() {
             <Route path="panier" element={<CartPage />} />
             <Route path="commande" element={<RequireAuth><CheckoutPage /></RequireAuth>} />
             <Route path="commandes" element={<RequireAuth><MyOrdersPage /></RequireAuth>} />
+            <Route path="paiement/retour" element={<RequireAuth><PaymentResultPage /></RequireAuth>} />
             <Route path="inscription" element={<RegisterPage />} />
             <Route path="verification-email" element={<VerifyEmailPage />} />
             <Route path="connexion" element={<LoginPage />} />
             <Route path="verification-connexion" element={<VerifyLoginPage />} />
+            <Route path="mentions-legales" element={<LegalNoticePage />} />
+            <Route path="politique-de-confidentialite" element={<PrivacyPolicyPage />} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>

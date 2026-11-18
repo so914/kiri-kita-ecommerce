@@ -5,7 +5,7 @@ const { sendOrderStatusMail, notify } = require("../utils/mailer");
 async function createOrder(req, res) {
     try {
         //fetching details
-        const order = await Order.create(req.body);
+        const order = await Order.create({...req.body,currency:"XAF"});
 
         res.status(201).json({
             success: true,

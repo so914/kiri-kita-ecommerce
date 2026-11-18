@@ -2,8 +2,11 @@ import { useEffect, useState } from 'react';
 import AlertMessage from '../../components/AlertMessage';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import { getUserById } from '../../services/userService';
+import AdminTranslate from '../../components/AdminTranslate';
+import { useI18n } from '../../context/I18nContext';
 
 function UserDetails({ userId, onBack }) {
+  const { lang } = useI18n();
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -27,6 +30,7 @@ function UserDetails({ userId, onBack }) {
   }, [userId]);
 
   return (
+    <AdminTranslate>
     <div className="bg-mist p-6 sm:p-8">
       <div className="mb-8 flex items-center justify-between gap-3">
         <div>
@@ -57,12 +61,13 @@ function UserDetails({ userId, onBack }) {
             </div>
             <div>
               <p className="text-muted">Created</p>
-              <p className="mt-1 font-semibold text-ink">{user.createdAt ? new Date(user.createdAt).toLocaleString() : '—'}</p>
+              <p className="mt-1 font-semibold text-ink">{user.createdAt ? new Date(user.createdAt).toLocaleString(lang) : '—'}</p>
             </div>
           </div>
         </div>
       ) : null}
     </div>
+    </AdminTranslate>
   );
 }
 

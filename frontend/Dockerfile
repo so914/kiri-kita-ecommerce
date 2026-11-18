@@ -9,13 +9,14 @@ RUN npm run build
 
 # stage 2 : Runtime Distroless ultra-sécurisé (SANS NODE.JS)
 
-FROM ghcr.io/nginxinc/nginx-unprivileged:1.27-alpine-slim
+FROM ghcr.io/nginxinc/nginx-unprivileged:stable-alpine-slim
 # CORRECTION DES CVE : Passage temporaire en root pour mettre à jour les packages système
 USER root
 
 # Mise à jour de sécurité de l'OS Alpine (corrige busybox, libcrypto3, etc.)
 RUN apk update && apk upgrade --no-cache
 
+USER 101:101
 
 # copie de la config Nginx personnalisée pour React Router
 # (L'utilisateur 101:101 correspond à l'utilisateur non-root par défaut de l'image)

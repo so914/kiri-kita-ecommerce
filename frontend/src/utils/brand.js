@@ -1,1 +1,1 @@
-export const brand = 'Kiri KITA';
+export const brand = 'Kiri Kita';

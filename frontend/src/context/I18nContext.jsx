@@ -3,6 +3,7 @@ import en from '../i18n/en';
 import fr from '../i18n/fr';
 import ja from '../i18n/ja';
 import zh from '../i18n/zh';
+import { translateAdmin } from '../i18n/admin';
 
 const dictionaries = { fr, en, ja, zh };
 
@@ -54,12 +55,13 @@ export function I18nProvider({ children }) {
   };
 
   const tCategory = (value) => (dictionary[`category.${value}`] ? t(`category.${value}`) : value);
+  const ta = (text, vars) => translateAdmin(lang, text, vars);
 
-  const formatPrice = (value) =>
+  const formatPrice = (value, currency = 'XAF') =>
     new Intl.NumberFormat(dictionary.localeTag, {
       style: 'currency',
-      currency: 'JPY',
-      currencyDisplay: lang === 'zh' ? 'symbol' : 'narrowSymbol',
+      currency,
+      currencyDisplay: currency === 'XAF' ? 'code' : lang === 'zh' ? 'symbol' : 'narrowSymbol',
       maximumFractionDigits: 0,
     }).format(Number(value || 0));
 
@@ -67,7 +69,7 @@ export function I18nProvider({ children }) {
     new Date(value).toLocaleDateString(dictionary.localeTag, { year: 'numeric', month: 'long', day: 'numeric' });
 
   return (
-    <I18nContext.Provider value={{ lang, setLang, t, tError, tCategory, formatPrice, formatDate }}>
+    <I18nContext.Provider value={{ lang, setLang, t, ta, tError, tCategory, formatPrice, formatDate }}>
       {children}
     </I18nContext.Provider>
   );

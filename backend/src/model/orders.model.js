@@ -37,6 +37,11 @@ const orderSchema = new mongoose.Schema(
             min: 0,
         },
 
+        currency: {
+            type: String,
+            enum: ["JPY","XAF"],
+        },
+
         status: {
             type: String,
             enum: [
@@ -92,9 +97,20 @@ const orderSchema = new mongoose.Schema(
                 "Card",
                 "MobileMoney",
                 "Konbini",
-                "BankTransfer"
+                "BankTransfer",
+                "StripeTest",
+                "MTNMoMo"
             ],
             required: true,
+        },
+
+        paymentReference: {
+            type: String,
+            trim: true,
+        },
+
+        paymentExpiresAt: {
+            type: Date,
         },
 
         paymentStatus: {
