@@ -3,23 +3,25 @@ const Product=require("../model/products.model");
 const StorefrontSettings=require("../model/storefrontSettings.model");
 const {removeFiles}=require("../utils/files");
 const {fail}=require("../utils/respond");
+const {withActivePromotion}=require("../utils/promotions");
 
 async function getPublicHomepageSettings(req,res){
     try{
         const settings=await StorefrontSettings.findOne({key:"homepage"})
             .populate({path:"heroProduct",select:"name images isavail"})
-            .populate({path:"featuredProducts",select:"name price category stock images isavail"})
+            .populate({path:"featuredProducts",select:"name price category stock images isavail promotion"})
             .lean();
 
         const heroProduct=settings?.heroProduct;
         const featuredProducts=(settings?.featuredProducts||[])
             .filter((product)=>product?.isavail&&product.images?.[0]);
+        const now=new Date();
 
         res.status(200).json({
             success:true,
             data:{
                 heroProduct:heroProduct?.isavail&&heroProduct.images?.[0]?heroProduct:null,
-                featuredProducts,
+                featuredProducts:featuredProducts.map((product)=>withActivePromotion(product,now)),
                 inspirationMedia:settings?.inspirationMedia||[],
             },
         });

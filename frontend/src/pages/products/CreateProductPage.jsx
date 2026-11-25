@@ -3,6 +3,7 @@ import AlertMessage from '../../components/AlertMessage';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import { createProduct } from '../../services/productService';
 import AdminTranslate from '../../components/AdminTranslate';
+import { appendPromotion } from '../../utils/promotionForm';
 
 const initialState = {
   name: '',
@@ -11,6 +12,9 @@ const initialState = {
   category: '',
   stock: '',
   isavail: true,
+  promotionPercent: '',
+  promotionStartsAt: '',
+  promotionEndsAt: '',
 };
 
 function CreateProductPage({ onBack, onCreated }) {
@@ -61,6 +65,7 @@ function CreateProductPage({ onBack, onCreated }) {
       payload.append('category', form.category.trim());
       payload.append('stock', Number(form.stock));
       payload.append('isavail', form.isavail);
+      appendPromotion(payload, form);
       files.forEach((file) => payload.append('images', file));
       const response = await createProduct(payload);
       setSuccess(`Product created successfully with id ${response?.data?._id || 'unknown'}`);
@@ -115,6 +120,26 @@ function CreateProductPage({ onBack, onCreated }) {
             </select>
           </div>
         </div>
+        <section className="space-y-4 border border-line bg-white p-5">
+          <div>
+            <h3 className="text-sm font-semibold text-ink">Promotion (optional)</h3>
+            <p className="mt-1 text-sm text-muted">Set a percentage discount and the dates when it is active.</p>
+          </div>
+          <div className="grid gap-5 md:grid-cols-3">
+            <div>
+              <label htmlFor="product-promotion-percent" className="mb-2 block text-sm font-medium text-ink">Discount percentage</label>
+              <input id="product-promotion-percent" name="promotionPercent" type="number" min="1" max="99" step="1" value={form.promotionPercent} onChange={handleChange} className="w-full border border-line bg-white px-4 py-3 text-sm text-ink outline-none focus:border-ink" placeholder="10" />
+            </div>
+            <div>
+              <label htmlFor="product-promotion-start" className="mb-2 block text-sm font-medium text-ink">Starts at</label>
+              <input id="product-promotion-start" name="promotionStartsAt" type="datetime-local" value={form.promotionStartsAt} onChange={handleChange} className="w-full border border-line bg-white px-4 py-3 text-sm text-ink outline-none focus:border-ink" />
+            </div>
+            <div>
+              <label htmlFor="product-promotion-end" className="mb-2 block text-sm font-medium text-ink">Ends at</label>
+              <input id="product-promotion-end" name="promotionEndsAt" type="datetime-local" value={form.promotionEndsAt} onChange={handleChange} className="w-full border border-line bg-white px-4 py-3 text-sm text-ink outline-none focus:border-ink" />
+            </div>
+          </div>
+        </section>
         <div className="grid gap-5 md:grid-cols-2">
           <div>
             <label htmlFor="product-stock" className="mb-2 block text-sm font-medium text-ink">Stock</label>

@@ -16,7 +16,7 @@ function Navbar({ activeView, onNavigate }) {
 
   return (
     <nav className="sticky top-0 z-10 border-b border-line bg-white">
-      <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
+      <div className="mx-auto flex max-w-screen-2xl flex-col gap-3 px-3 py-4 sm:px-5 lg:flex-row lg:items-center lg:justify-between lg:px-6">
         <div className="flex items-baseline gap-3">
           <p className="heading text-xl">{brand}</p>
           <p className="text-sm text-muted">{ta('Admin')}</p>

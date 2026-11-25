@@ -6,10 +6,36 @@ function uploadedPaths(req){
     return (req.files||[]).map((file)=>"/uploads/"+file.filename);
 }
 
+function productFields(body={}){
+    const {
+        promotionPercent,
+        promotionStartsAt,
+        promotionEndsAt,
+        ...fields
+    }=body;
+    const hasPromotionFields=["promotionPercent","promotionStartsAt","promotionEndsAt"]
+        .some((key)=>Object.hasOwn(body,key));
+
+    if(hasPromotionFields){
+        const promotionValues=[promotionPercent,promotionStartsAt,promotionEndsAt]
+            .map((value)=>String(value||"").trim());
+
+        fields.promotion=promotionValues.some(Boolean)
+            ?{
+                discountPercent:promotionPercent,
+                startsAt:promotionStartsAt,
+                endsAt:promotionEndsAt,
+            }
+            :undefined;
+    }
+
+    return fields;
+}
+
 async function createProduct(req,res) {
     const added=uploadedPaths(req);
     try{
-        const product=await Product.create({...req.body,images:added});
+        const product=await Product.create({...productFields(req.body),images:added});
         res.status(201).json({
             success:true,
             data:product,
@@ -76,7 +102,7 @@ async function updateProduct(req,res) {
             });
         }
 
-        const {removeImages:toRemove,images,...fields}=req.body;
+        const {removeImages:toRemove,images,...fields}=productFields(req.body);
         const removed=[].concat(toRemove||[]).filter((item)=>prod.images.includes(item));
         const kept=prod.images.filter((item)=>!removed.includes(item));
 

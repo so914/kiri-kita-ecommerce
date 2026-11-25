@@ -1,0 +1,64 @@
+.cg-stage {
+  position: relative;
+  width: 100%;
+  height: var(--cg-height, 300px);
+  overflow: hidden;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  outline: none;
+}
+
+.cg-stage[data-drag='true'] {
+  cursor: grabbing;
+}
+
+.cg-stage:focus-visible {
+  outline: 2px solid var(--color-brand-strong);
+  outline-offset: 4px;
+}
+
+.cg-scene {
+  position: absolute;
+  inset: 0;
+  perspective: var(--cg-perspective, 900px);
+}
+
+.cg-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform-style: preserve-3d;
+}
+
+.cg-card {
+  position: absolute;
+  width: var(--cg-card, 160px);
+  height: calc(var(--cg-card, 160px) * 1.14);
+  left: calc(var(--cg-card, 160px) / -2);
+  top: calc(var(--cg-card, 160px) * -0.57);
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  will-change: transform, filter;
+}
+
+.cg-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cg-card,
+  .cg-card img,
+  .promo-glare {
+    transition: none;
+  }
+}

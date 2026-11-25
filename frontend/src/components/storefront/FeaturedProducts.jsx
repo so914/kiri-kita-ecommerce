@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { useI18n } from '../../context/I18nContext';
 import { imageUrl } from '../../services/api';
 import AnimatedSectionHeading from './AnimatedSectionHeading';
+import ProductPrice from '../ProductPrice';
 
 function FeaturedProducts({ products }) {
   const { t, tCategory, formatPrice } = useI18n();
@@ -18,13 +19,13 @@ function FeaturedProducts({ products }) {
     <section id="home-featured" className="scroll-mt-28">
       <div className="mb-8 flex flex-col gap-4 border-b border-[#eaeaea] pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="mb-2 text-[10px] font-medium uppercase tracking-[0.2em] text-[#795a49]">{t('home.curated')}</p>
+          <p className="mb-2 text-[10px] font-medium uppercase tracking-[0.2em] text-brand">{t('home.curated')}</p>
           <AnimatedSectionHeading className="font-display text-3xl font-medium tracking-[-0.04em] text-ink sm:text-4xl">
             {t('home.featured')}
           </AnimatedSectionHeading>
           <p className="mt-2 max-w-lg text-sm leading-6 text-muted">{t('home.featuredIntro')}</p>
         </div>
-        <a href="#catalog" className="group inline-flex shrink-0 items-center gap-2 pb-1 text-sm font-medium">
+        <a href="#catalog" className="group inline-flex shrink-0 items-center gap-2 pb-1 text-sm font-medium transition-colors hover:text-brand">
           {t('home.browseAll')}
           <ArrowRight size={15} className="transition-transform duration-300 group-hover:translate-x-1" />
         </a>
@@ -54,7 +55,7 @@ function FeaturedProducts({ products }) {
             >
               <Link
                 to={`/article/${product._id}`}
-                aria-label={`${product.name} — ${formatPrice(product.price)}`}
+                aria-label={`${product.name} — ${formatPrice(product.promotionalPrice ?? product.price)}`}
                 className="relative block aspect-[4/5] overflow-hidden bg-[#f3f1ee]"
               >
                 <img
@@ -74,7 +75,15 @@ function FeaturedProducts({ products }) {
                     <p className="text-[9px] uppercase tracking-[0.18em] text-white/75 sm:text-[10px]">{tCategory(product.category)}</p>
                     <p className="mt-1 font-display text-base font-medium leading-tight sm:text-xl">{product.name}</p>
                   </div>
-                  <p className="shrink-0 text-xs sm:text-sm">{formatPrice(product.price)}</p>
+                  <ProductPrice
+                    price={product.price}
+                    promotionalPrice={product.promotionalPrice}
+                    discountPercent={product.promotion?.discountPercent}
+                    className="shrink-0 text-xs sm:text-sm"
+                    currentClassName="text-white"
+                    originalClassName="text-white/75"
+                    discountClassName="text-white"
+                  />
                 </div>
               </Link>
             </motion.div>

@@ -62,7 +62,7 @@ npm install
 Create a .env file in the backend directory with the following variables:
 
 ```env
-PORT=4000
+PORT=5001
 MONGODB_URL=your_mongodb_atlas_connection_string
 ```
 
@@ -98,8 +98,11 @@ MONGODB_URL=your_mongodb_atlas_connection_string
 | category | String | Yes | Trimmed |
 | stock | Number | Yes | Minimum value 0, default 0 |
 | isavail | Boolean | Yes | Availability flag |
+| promotion | Object | No | Optional percentage discount (1–99) with required start and end dates |
 | createdAt | Date | Auto | Timestamp |
 | updatedAt | Date | Auto | Timestamp |
+
+Promotions are active from their start time up to, but not including, their end time. The public product API returns the discounted XAF price while active, and order creation recalculates and snapshots that price on the server.
 
 ### Order Model
 
@@ -252,7 +255,7 @@ Error responses return a JSON message field when validation or lookup fails.
 npm run dev
 ```
 
-The server starts on port 4000 by default, or the value provided in the PORT environment variable.
+The server starts on port 5001 by default, or the value provided in the PORT environment variable.
 
 ## API Testing
 

@@ -31,10 +31,10 @@ function NewsletterSignup() {
   };
 
   return (
-    <section className="border-y border-line bg-mist px-5 py-9 sm:px-8 sm:py-12 lg:px-11">
+    <section className=" bg-mist px-4 py-9 sm:px-8 sm:py-12 lg:px-10">
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,0.9fr)] lg:items-center lg:gap-14">
         <div>
-          <p className="mb-2 text-[10px] font-medium uppercase tracking-[0.2em] text-[#795a49]">
+          <p className="mb-2 text-[10px] font-medium uppercase tracking-[0.2em] text-brand">
             {t('home.newsletterLabel')}
           </p>
           <AnimatedSectionHeading className="font-display text-3xl font-medium tracking-[-0.04em] text-ink sm:text-4xl">
@@ -61,7 +61,7 @@ function NewsletterSignup() {
             <button
               type="submit"
               disabled={submitting || !consent}
-              className="group inline-flex items-center justify-center gap-2 bg-ink px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-[#795a49] disabled:cursor-not-allowed disabled:opacity-50"
+              className="group inline-flex items-center justify-center gap-2 bg-brand-strong px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-[#236457] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitting ? t('home.newsletterSubmitting') : t('home.newsletterSubmit')}
               {!submitting ? <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" /> : null}
@@ -73,7 +73,7 @@ function NewsletterSignup() {
               checked={consent}
               onChange={(event) => setConsent(event.target.checked)}
               required
-              className="mt-1 accent-[#795a49]"
+              className="mt-1 accent-brand-strong"
             />
             <span>{t('home.newsletterConsent')}</span>
           </label>

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 
 const CartContext = createContext(null);
 
@@ -19,12 +19,24 @@ export function CartProvider({ children }) {
   }, [items]);
 
   const addItem = (product, quantity) => {
+    const promotionalPrice = Number.isSafeInteger(product.promotionalPrice)
+      && product.promotionalPrice < product.price
+      ? product.promotionalPrice
+      : null;
     setItems((current) => {
       const existing = current.find((item) => item._id === product._id);
       if (existing) {
         return current.map((item) =>
           item._id === product._id
-            ? { ...item, stock: product.stock, quantity: Math.min(item.quantity + quantity, product.stock) }
+            ? {
+              ...item,
+              price: promotionalPrice ?? product.price,
+              basePrice: product.price,
+              promotionalPrice,
+              discountPercent: promotionalPrice !== null ? product.promotion?.discountPercent : null,
+              stock: product.stock,
+              quantity: Math.min(item.quantity + quantity, product.stock),
+            }
             : item
         );
       }
@@ -33,7 +45,10 @@ export function CartProvider({ children }) {
         {
           _id: product._id,
           name: product.name,
-          price: product.price,
+          price: promotionalPrice ?? product.price,
+          basePrice: product.price,
+          promotionalPrice,
+          discountPercent: promotionalPrice !== null ? product.promotion?.discountPercent : null,
           image: product.images?.[0] || '',
           stock: product.stock,
           quantity: Math.min(quantity, product.stock),
@@ -54,11 +69,32 @@ export function CartProvider({ children }) {
 
   const clear = () => setItems([]);
 
+  const syncProducts = useCallback((products) => {
+    const productsById = new Map(products.map((product) => [product._id, product]));
+    setItems((current) => current.map((item) => {
+      const product = productsById.get(item._id);
+      if (!product) return item;
+      const promotionalPrice = Number.isSafeInteger(product.promotionalPrice)
+        && product.promotionalPrice < product.price
+        ? product.promotionalPrice
+        : null;
+      return {
+        ...item,
+        price: promotionalPrice ?? product.price,
+        basePrice: product.price,
+        promotionalPrice,
+        discountPercent: promotionalPrice !== null ? product.promotion?.discountPercent : null,
+        stock: product.stock,
+        quantity: Math.max(1, Math.min(item.quantity, product.stock)),
+      };
+    }));
+  }, []);
+
   const count = items.reduce((sum, item) => sum + item.quantity, 0);
   const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
   return (
-    <CartContext.Provider value={{ items, count, total, addItem, setQuantity, removeItem, clear }}>
+    <CartContext.Provider value={{ items, count, total, addItem, setQuantity, removeItem, clear, syncProducts }}>
       {children}
     </CartContext.Provider>
   );

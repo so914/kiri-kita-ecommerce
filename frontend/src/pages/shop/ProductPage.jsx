@@ -3,6 +3,7 @@ import { Minus, Plus } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import ShopNotice from '../../components/ShopNotice';
 import ShopSpinner from '../../components/ShopSpinner';
+import ProductPrice from '../../components/ProductPrice';
 import Stars, { StarInput } from '../../components/Stars';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
@@ -14,7 +15,7 @@ function ProductPage() {
   const { id } = useParams();
   const { user, token, logout } = useAuth();
   const { addItem } = useCart();
-  const { t, tError, tCategory, formatPrice, formatDate } = useI18n();
+  const { t, tError, tCategory, formatDate } = useI18n();
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -135,7 +136,12 @@ function ProductPage() {
           <p className="text-xs uppercase tracking-wider text-muted">{tCategory(product.category)}</p>
           <h1 className="heading text-3xl sm:text-4xl">{product.name}</h1>
           <Stars value={product.rating.average} count={product.rating.count} />
-          <p className="text-3xl font-bold">{formatPrice(product.price)}</p>
+          <ProductPrice
+            price={product.price}
+            promotionalPrice={product.promotionalPrice}
+            discountPercent={product.promotion?.discountPercent}
+            className="text-3xl font-bold"
+          />
           <p className="whitespace-pre-line text-sm leading-relaxed text-muted">{product.description}</p>
           <hr className="border-line" />
           <p className={`text-sm font-medium ${outOfStock ? 'text-accent' : ''}`}>

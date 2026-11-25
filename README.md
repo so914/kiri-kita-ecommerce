@@ -39,14 +39,14 @@ cd frontend && npm install && npm run dev
 docker compose up --build
 ```
 
-Boutique sur `http://localhost:8090`, API sur `http://localhost:5000`.
+Boutique sur `http://localhost:8090`, API sur `http://localhost:5001`.
 
 ## Premier demarrage
 
 1. Ouvrir la boutique et s'inscrire avec l'adresse de `ADMIN_EMAIL`, puis confirmer le code recu par mail.
 2. Ouvrir `/admin` : mot de passe, puis code de double authentification recu par mail.
 3. Ajouter des produits avec leurs photos dans Products. La categorie se choisit dans une liste.
-4. Dans Vitrine, choisir le produit a la une et les quatre produits de la selection, puis ajouter des photos ou videos a la galerie d'inspiration. La galerie accepte jusqu'a 12 fichiers JPG, PNG, WebP, MP4 ou WebM (50 Mo par fichier).
+4. Dans Produits, definir une reduction en pourcentage et ses dates pour les articles a promouvoir. Seules les promotions en cours sont affichees sur la boutique et appliquees aux commandes.
 
 ## Catalogue de demonstration et ajout de produits en lot
 

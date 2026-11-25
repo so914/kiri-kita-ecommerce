@@ -10,18 +10,3 @@ export function saveHomepageSettings(payload) {
     body: JSON.stringify(payload),
   });
 }
-
-export function uploadInspirationMedia(files) {
-  const body = new FormData();
-  files.forEach((file) => body.append('media', file));
-  return request('/storefront-settings/media', {
-    method: 'POST',
-    body,
-  });
-}
-
-export function deleteInspirationMedia(id) {
-  return request(`/storefront-settings/media/${id}`, {
-    method: 'DELETE',
-  });
-}

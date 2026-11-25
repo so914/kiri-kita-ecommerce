@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import FeaturedProducts from '../../components/storefront/FeaturedProducts';
-import InspirationGallery from '../../components/storefront/InspirationGallery';
+import PromotionSection from '../../components/storefront/PromotionSection';
 import NewsletterSignup from '../../components/storefront/NewsletterSignup';
 import Reveal from '../../components/storefront/Reveal';
 import ShopNotes from '../../components/storefront/ShopNotes';
@@ -23,7 +23,7 @@ function ShopHome() {
   const { t, tError, tCategory } = useI18n();
   const [searchParams, setSearchParams] = useSearchParams();
   const [products, setProducts] = useState([]);
-  const [homepageSettings, setHomepageSettings] = useState({ heroProduct: null, featuredProducts: [] });
+  const [homepageSettings, setHomepageSettings] = useState({ featuredProducts: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [settingsError, setSettingsError] = useState('');
@@ -62,7 +62,7 @@ function ShopHome() {
         setProducts(response.data || []);
         try {
           const settingsResponse = await getPublicHomepageSettings();
-          setHomepageSettings(settingsResponse.data || { heroProduct: null, featuredProducts: [] });
+          setHomepageSettings(settingsResponse.data || { featuredProducts: [] });
           setSettingsError('');
         } catch (settingsLoadError) {
           setSettingsError(tError(settingsLoadError));
@@ -116,34 +116,24 @@ function ShopHome() {
   const featuredProducts = homepageSettings.featuredProducts.length === 4
     ? homepageSettings.featuredProducts
     : defaultFeaturedProducts;
-  const inspirationMedia = homepageSettings.inspirationMedia?.length
-    ? homepageSettings.inspirationMedia
-    : products
-      .filter((product) => product.images?.[0])
-      .slice(0, 4)
-      .map((product) => ({
-        _id: `product-${product._id}`,
-        type: 'image',
-        path: product.images[0],
-      }));
   const visibleProducts = filtered.slice(0, visibleCount);
 
   return (
     <div className="space-y-20 sm:space-y-24">
       <StorefrontHero
-        product={loading ? null : homepageSettings.heroProduct || products.find((product) => product.images?.[0])}
         onShop={() => requestScroll('catalog')}
-        onAbout={() => requestScroll('home-notes')}
+        onPromotions={() => requestScroll('promotions')}
       />
 
       {settingsError ? <ShopNotice type="error" message={settingsError} /> : null}
 
       <FeaturedProducts products={featuredProducts} />
+      <PromotionSection products={products} onShop={() => requestScroll('catalog')} />
 
       <section id="catalog" className="scroll-mt-28 space-y-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="mb-2 text-[10px] font-medium uppercase tracking-[0.2em] text-[#795a49]">{t('home.catalogLabel')}</p>
+            <p className="mb-2 text-[10px] font-medium uppercase tracking-[0.2em] text-brand">{t('home.catalogLabel')}</p>
             <AnimatedSectionHeading className="font-display text-3xl font-medium tracking-[-0.04em] sm:text-4xl">
               {t('home.catalog')}
             </AnimatedSectionHeading>
@@ -195,11 +185,11 @@ function ShopHome() {
             ))}
             </div>
             {visibleCount < filtered.length ? (
-              <div className="flex justify-center">
+              <div className="flex justify-start">
                 <button
                   type="button"
                   onClick={() => setVisibleCount((count) => Math.min(count + 8, filtered.length))}
-                  className="border-b border-ink pb-2 text-sm font-medium transition-colors hover:text-[#795a49]"
+                  className="border-b border-ink pb-2 text-sm font-medium transition-colors hover:text-brand"
                 >
                   {t('home.loadMore')}
                 </button>
@@ -208,8 +198,6 @@ function ShopHome() {
           </>
         )}
       </section>
-
-      <InspirationGallery media={inspirationMedia} />
 
       <ShopNotes />
 

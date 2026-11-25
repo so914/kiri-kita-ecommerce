@@ -67,6 +67,14 @@ function ProductDetails({ productId, onBack }) {
               <p className={`mt-1 inline-flex px-3 py-1 text-xs font-semibold ${product.isavail ? ' text-ink' : ' text-accent'}`}>{product.isavail ? 'Available' : 'Unavailable'}</p>
             </div>
             <div>
+              <p className="text-muted">Promotion</p>
+              <p className="mt-1 font-semibold text-ink">
+                {product.promotion
+                  ? `${product.promotion.discountPercent}% · ${new Date(product.promotion.startsAt).toLocaleString(lang)} – ${new Date(product.promotion.endsAt).toLocaleString(lang)}`
+                  : 'No promotion'}
+              </p>
+            </div>
+            <div>
               <p className="text-muted">Created</p>
               <p className="mt-1 font-semibold text-ink">{product.createdAt ? new Date(product.createdAt).toLocaleString(lang) : '—'}</p>
             </div>

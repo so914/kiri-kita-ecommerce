@@ -3,7 +3,7 @@ function Stars({ value = 0, count }) {
 
   return (
     <span className="inline-flex items-center gap-2 text-sm">
-      <span className="tracking-wider text-ink">
+      <span className="tracking-wider text-brand-strong">
         {'★'.repeat(rounded)}
         <span className="text-line">{'★'.repeat(5 - rounded)}</span>
       </span>
@@ -20,7 +20,7 @@ export function StarInput({ value, onChange }) {
           key={star}
           type="button"
           onClick={() => onChange(star)}
-          className={`transition ${star <= value ? 'text-ink' : 'text-line hover:text-sand'}`}
+          className={`transition ${star <= value ? 'text-brand-strong' : 'text-line hover:text-brand'}`}
         >
           ★
         </button>

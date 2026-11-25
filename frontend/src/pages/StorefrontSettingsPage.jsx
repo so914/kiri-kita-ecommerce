@@ -1,15 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import AdminTranslate from '../components/AdminTranslate';
 import AlertMessage from '../components/AlertMessage';
-import ConfirmModal from '../components/ConfirmModal';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { getProducts } from '../services/productService';
 import { imageUrl } from '../services/api';
 import {
   getAdminHomepageSettings,
-  deleteInspirationMedia,
   saveHomepageSettings,
-  uploadInspirationMedia,
 } from '../services/storefrontService';
 
 const emptyFeaturedProducts = ['', '', '', ''];
@@ -18,16 +15,10 @@ function StorefrontSettingsPage() {
   const [products, setProducts] = useState([]);
   const [heroProductId, setHeroProductId] = useState('');
   const [featuredProductIds, setFeaturedProductIds] = useState(emptyFeaturedProducts);
-  const [inspirationMedia, setInspirationMedia] = useState([]);
-  const [mediaFiles, setMediaFiles] = useState([]);
-  const [mediaToDelete, setMediaToDelete] = useState(null);
-  const [uploadingMedia, setUploadingMedia] = useState(false);
-  const [deletingMedia, setDeletingMedia] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const mediaInputRef = useRef(null);
 
   useEffect(() => {
     async function loadSettings() {
@@ -45,7 +36,6 @@ function StorefrontSettingsPage() {
           { length: 4 },
           (_, index) => settings.featuredProductIds?.[index] || '',
         ));
-        setInspirationMedia(Array.isArray(settings.inspirationMedia) ? settings.inspirationMedia : []);
       } catch (loadError) {
         setError(loadError.message || 'Unable to load storefront settings');
       } finally {
@@ -87,58 +77,6 @@ function StorefrontSettingsPage() {
     }
   };
 
-  const uploadMediaFiles = async () => {
-    if (!mediaFiles.length) {
-      setError('Choose at least one photo or video');
-      return;
-    }
-    if (inspirationMedia.length + mediaFiles.length > 12) {
-      setError('The inspiration gallery can contain 12 media files at most');
-      return;
-    }
-    if (mediaFiles.some((file) => file.size > 50 * 1024 * 1024)) {
-      setError('Each media file must be 50 MB or smaller');
-      return;
-    }
-    const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/webm']);
-    if (mediaFiles.some((file) => !allowedTypes.has(file.type))) {
-      setError('Only JPG, PNG, WebP, MP4 or WebM files are allowed');
-      return;
-    }
-
-    try {
-      setUploadingMedia(true);
-      setError('');
-      setSuccess('');
-      const response = await uploadInspirationMedia(mediaFiles);
-      setInspirationMedia(Array.isArray(response?.data) ? response.data : []);
-      setMediaFiles([]);
-      if (mediaInputRef.current) mediaInputRef.current.value = '';
-      setSuccess('Media uploaded successfully.');
-    } catch (uploadError) {
-      setError(uploadError.message || 'Unable to save inspiration media');
-    } finally {
-      setUploadingMedia(false);
-    }
-  };
-
-  const confirmDeleteMedia = async () => {
-    if (!mediaToDelete) return;
-    try {
-      setDeletingMedia(true);
-      setError('');
-      setSuccess('');
-      const response = await deleteInspirationMedia(mediaToDelete._id);
-      setInspirationMedia(Array.isArray(response?.data) ? response.data : []);
-      setMediaToDelete(null);
-      setSuccess('Media deleted successfully.');
-    } catch (deleteError) {
-      setError(deleteError.message || 'Unable to delete inspiration media');
-    } finally {
-      setDeletingMedia(false);
-    }
-  };
-
   const productById = (id) => products.find((product) => product._id === id);
   const heroProduct = productById(heroProductId);
 
@@ -153,7 +91,7 @@ function StorefrontSettingsPage() {
           <p className="text-sm font-semibold uppercase tracking-[0.35em] text-muted">Storefront</p>
           <h2 className="mt-2 text-2xl font-semibold text-ink">Homepage visuals</h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
-            Choose the products whose cover images appear in the homepage hero and featured section.
+            Choose the homepage hero and featured products. Manage promotion discounts and dates from each product’s settings.
           </p>
         </div>
 
@@ -256,93 +194,6 @@ function StorefrontSettingsPage() {
               </div>
             </section>
 
-            <section className="bg-mist p-6 sm:p-8">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                  <h3 className="text-lg font-semibold text-ink">Inspiration gallery</h3>
-                  <p className="mt-1 text-sm text-muted">
-                    Upload photos or videos to show in the inspiration carousel. JPG, PNG, WebP, MP4 and WebM; 50 MB maximum per file.
-                  </p>
-                </div>
-                <p className="shrink-0 text-sm text-muted">
-                  Media files: {inspirationMedia.length}/12
-                </p>
-              </div>
-
-              <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end">
-                <label className="block flex-1 text-sm font-medium text-ink" htmlFor="inspiration-media">
-                  Choose photos and videos
-                  <input
-                    ref={mediaInputRef}
-                    id="inspiration-media"
-                    type="file"
-                    multiple
-                    accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
-                    onChange={(event) => {
-                      setMediaFiles(Array.from(event.target.files || []));
-                      setError('');
-                      setSuccess('');
-                    }}
-                    className="mt-2 block w-full border border-line bg-white px-3 py-2 text-sm text-ink file:mr-4 file:border-0 file:bg-mist file:px-3 file:py-2 file:text-sm file:font-medium file:text-ink"
-                  />
-                </label>
-                <button
-                  type="button"
-                  onClick={uploadMediaFiles}
-                  disabled={!mediaFiles.length || uploadingMedia || inspirationMedia.length >= 12}
-                  className="bg-ink px-5 py-3 text-sm font-semibold text-white transition hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {uploadingMedia ? 'Uploading...' : 'Upload media'}
-                </button>
-              </div>
-
-              {mediaFiles.length ? (
-                <ul className="mt-3 space-y-1 text-xs text-muted">
-                  {mediaFiles.map((file) => (
-                    <li key={`${file.name}-${file.lastModified}`}>{file.name} · {(file.size / (1024 * 1024)).toFixed(1)} MB</li>
-                  ))}
-                </ul>
-              ) : null}
-
-              {inspirationMedia.length ? (
-                <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
-                  {inspirationMedia.map((item) => (
-                    <article key={item._id} className="space-y-2">
-                      {item.type === 'video' ? (
-                        <video
-                          src={imageUrl(item.path)}
-                          controls
-                          preload="metadata"
-                          playsInline
-                          className="aspect-[4/5] w-full bg-white object-cover"
-                        />
-                      ) : (
-                        <img
-                          src={imageUrl(item.path)}
-                          alt=""
-                          className="aspect-[4/5] w-full bg-white object-cover"
-                        />
-                      )}
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-medium uppercase tracking-wide text-muted">
-                          {item.type === 'video' ? 'Video' : 'Photo'}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setMediaToDelete(item)}
-                          className="text-xs font-medium text-accent underline underline-offset-2"
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              ) : (
-                <p className="mt-5 text-sm text-muted">No inspiration media has been added yet.</p>
-              )}
-            </section>
-
             <div className="flex justify-end">
               <button
                 type="submit"
@@ -354,15 +205,6 @@ function StorefrontSettingsPage() {
             </div>
           </form>
         )}
-        <ConfirmModal
-          isOpen={Boolean(mediaToDelete)}
-          title="Delete media"
-          message="Are you sure you want to delete this media file?"
-          confirmText="Delete"
-          onConfirm={confirmDeleteMedia}
-          onCancel={() => setMediaToDelete(null)}
-          loading={deletingMedia}
-        />
       </div>
     </AdminTranslate>
   );

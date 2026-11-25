@@ -3,13 +3,14 @@ import { ArrowUpRight, ShoppingBag, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Stars from './Stars';
+import ProductPrice from './ProductPrice';
 import { useCart } from '../context/CartContext';
 import { useI18n } from '../context/I18nContext';
 import { imageUrl } from '../services/api';
 
 function ProductCard({ product }) {
   const { addItem } = useCart();
-  const { t, tCategory, formatPrice } = useI18n();
+  const { t, tCategory } = useI18n();
   const [previewOpen, setPreviewOpen] = useState(false);
   const previewButtonRef = useRef(null);
   const closeButtonRef = useRef(null);
@@ -69,7 +70,7 @@ function ProductCard({ product }) {
           <span className="pointer-events-none absolute left-0 top-4 bg-white/95 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-ink">{t('card.out')}</span>
         ) : null}
         {lowStock ? (
-          <span className="pointer-events-none absolute left-0 top-4 bg-white/95 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-[#795a49]">{t('card.low')}</span>
+          <span className="pointer-events-none absolute left-0 top-4 bg-white/95 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-brand">{t('card.low')}</span>
         ) : null}
         <button
           ref={previewButtonRef}
@@ -88,14 +89,19 @@ function ProductCard({ product }) {
         </Link>
         <Stars value={product.rating?.average} count={product.rating?.count} />
         <div className="mt-auto flex items-center justify-between pt-2">
-          <p className="text-base font-medium">{formatPrice(product.price)}</p>
+          <ProductPrice
+            price={product.price}
+            promotionalPrice={product.promotionalPrice}
+            discountPercent={product.promotion?.discountPercent}
+            className="text-base font-semibold text-brand-strong"
+          />
           <button
             type="button"
             disabled={outOfStock}
             onClick={() => addItem(product, 1)}
             aria-label={t('card.add')}
             title={t('card.add')}
-            className="inline-flex h-10 w-10 items-center justify-center text-ink transition-colors hover:text-[#795a49] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-35"
+            className="inline-flex h-10 w-10 items-center justify-center text-ink transition-colors hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-35"
           >
             <ShoppingBag size={18} strokeWidth={1.5} />
           </button>
@@ -137,12 +143,17 @@ function ProductCard({ product }) {
                 {image ? <img src={imageUrl(image)} alt={product.name} className="h-full w-full object-cover" /> : null}
               </div>
               <div className="flex flex-col justify-center p-6 sm:p-9">
-                <p className="text-[10px] uppercase tracking-[0.16em] text-[#795a49]">{tCategory(product.category)}</p>
+                <p className="text-[10px] uppercase tracking-[0.16em] text-brand">{tCategory(product.category)}</p>
                 <h2 id={`quick-view-title-${product._id}`} className="mt-3 font-display text-2xl font-medium leading-tight tracking-[-0.03em]">
                   {product.name}
                 </h2>
                 <p className="mt-4 line-clamp-5 text-sm leading-6 text-muted">{product.description}</p>
-                <p className="mt-6 text-lg font-medium">{formatPrice(product.price)}</p>
+                <ProductPrice
+                  price={product.price}
+                  promotionalPrice={product.promotionalPrice}
+                  discountPercent={product.promotion?.discountPercent}
+                  className="mt-6 text-lg font-semibold text-brand-strong"
+                />
                 <div className="mt-7 flex flex-wrap items-center gap-5">
                   <button
                     type="button"

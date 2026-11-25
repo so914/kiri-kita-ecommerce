@@ -1,0 +1,21 @@
+name: app
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name : Copier le code source
+        uses: actions/checkout@v4
+        
+      - name: Afficher un message
+        run: echo 'Début du pipeline CI/CD'

@@ -4,9 +4,20 @@ import LoadingSpinner from '../../components/LoadingSpinner';
 import { imageUrl } from '../../services/api';
 import { updateProduct } from '../../services/productService';
 import AdminTranslate from '../../components/AdminTranslate';
+import { appendPromotion, promotionFormValues } from '../../utils/promotionForm';
 
 function EditProduct({ product, onCancel, onUpdated }) {
-  const [form, setForm] = useState({ name: '', description: '', price: '', category: '', stock: '', isavail: true });
+  const [form, setForm] = useState({
+    name: '',
+    description: '',
+    price: '',
+    category: '',
+    stock: '',
+    isavail: true,
+    promotionPercent: '',
+    promotionStartsAt: '',
+    promotionEndsAt: '',
+  });
   const [files, setFiles] = useState([]);
   const [removed, setRemoved] = useState([]);
   const previews = useMemo(() => files.map((file) => URL.createObjectURL(file)), [files]);
@@ -23,6 +34,7 @@ function EditProduct({ product, onCancel, onUpdated }) {
         category: product.category || '',
         stock: product.stock ?? '',
         isavail: Boolean(product.isavail),
+        ...promotionFormValues(product.promotion),
       });
     }
   }, [product]);
@@ -63,6 +75,7 @@ function EditProduct({ product, onCancel, onUpdated }) {
       payload.append('category', form.category.trim());
       payload.append('stock', Number(form.stock));
       payload.append('isavail', form.isavail);
+      appendPromotion(payload, form);
       removed.forEach((image) => payload.append('removeImages', image));
       files.forEach((file) => payload.append('images', file));
       const response = await updateProduct(product._id, payload);
@@ -117,6 +130,26 @@ function EditProduct({ product, onCancel, onUpdated }) {
             </select>
           </div>
         </div>
+        <section className="space-y-4 border border-line bg-white p-5">
+          <div>
+            <h3 className="text-sm font-semibold text-ink">Promotion (optional)</h3>
+            <p className="mt-1 text-sm text-muted">Set a percentage discount and the dates when it is active. Clear all fields to remove the promotion.</p>
+          </div>
+          <div className="grid gap-5 md:grid-cols-3">
+            <div>
+              <label htmlFor="edit-product-promotion-percent" className="mb-2 block text-sm font-medium text-ink">Discount percentage</label>
+              <input id="edit-product-promotion-percent" name="promotionPercent" type="number" min="1" max="99" step="1" value={form.promotionPercent} onChange={handleChange} className="w-full border border-line bg-white px-4 py-3 text-sm text-ink outline-none focus:border-ink" placeholder="10" />
+            </div>
+            <div>
+              <label htmlFor="edit-product-promotion-start" className="mb-2 block text-sm font-medium text-ink">Starts at</label>
+              <input id="edit-product-promotion-start" name="promotionStartsAt" type="datetime-local" value={form.promotionStartsAt} onChange={handleChange} className="w-full border border-line bg-white px-4 py-3 text-sm text-ink outline-none focus:border-ink" />
+            </div>
+            <div>
+              <label htmlFor="edit-product-promotion-end" className="mb-2 block text-sm font-medium text-ink">Ends at</label>
+              <input id="edit-product-promotion-end" name="promotionEndsAt" type="datetime-local" value={form.promotionEndsAt} onChange={handleChange} className="w-full border border-line bg-white px-4 py-3 text-sm text-ink outline-none focus:border-ink" />
+            </div>
+          </div>
+        </section>
         <div className="grid gap-5 md:grid-cols-2">
           <div>
             <label htmlFor="edit-product-stock" className="mb-2 block text-sm font-medium text-ink">Stock</label>

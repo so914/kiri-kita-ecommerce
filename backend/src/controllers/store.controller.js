@@ -8,6 +8,7 @@ const {
     notify,
 }=require("../utils/mailer");
 const {fail}=require("../utils/respond");
+const {getProductPrice,withActivePromotion}=require("../utils/promotions");
 const {
     CURRENCY,
     PaymentError,
@@ -31,9 +32,10 @@ async function listProducts(req,res){
     try{
         const products=await Product.find({isavail:true}).sort({createdAt:-1}).lean();
         const ratings=await ratingsByProduct({});
+        const now=new Date();
 
         const data=products.map((product)=>({
-            ...product,
+            ...withActivePromotion(product,now),
             rating:ratings[String(product._id)]||{average:0,count:0},
         }));
 
@@ -61,11 +63,12 @@ async function getProduct(req,res){
             .populate("user","name")
             .lean();
         const ratings=await ratingsByProduct({product:product._id});
+        const now=new Date();
 
         res.status(200).json({
             success:true,
             data:{
-                ...product,
+                ...withActivePromotion(product,now),
                 rating:ratings[String(product._id)]||{average:0,count:0},
                 reviews:reviews.map((review)=>({
                     _id:review._id,
@@ -181,17 +184,18 @@ async function createOrder(req,res){
         }
 
         const lines=[];
+        const now=new Date();
         for(const product of products){
             const quantity=quantities.get(String(product._id));
             if(!product.isavail||product.stock<quantity){
                 return fail(res,409,"OUT_OF_STOCK",{product:product.name});
             }
-            lines.push({product,quantity});
+            lines.push({product,quantity,price:getProductPrice(product,now)});
         }
 
-        const totalAmount=lines.reduce((sum,line)=>sum+line.product.price*line.quantity,0);
+        const totalAmount=lines.reduce((sum,line)=>sum+line.price*line.quantity,0);
         if(onlinePayment&&(!Number.isSafeInteger(totalAmount)||totalAmount<1
-            ||lines.some((line)=>!Number.isSafeInteger(line.product.price)||line.product.price<1))){
+            ||lines.some((line)=>!Number.isSafeInteger(line.price)||line.price<1))){
             throw new PaymentError("PAYMENT_AMOUNT_INVALID",400);
         }
 
@@ -214,7 +218,7 @@ async function createOrder(req,res){
             products:lines.map((line)=>({
                 product:line.product._id,
                 quantity:line.quantity,
-                price:line.product.price,
+                price:line.price,
             })),
             totalAmount,
             currency:CURRENCY,

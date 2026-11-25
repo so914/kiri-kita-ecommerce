@@ -2,6 +2,7 @@ import { Menu, Search, ShoppingBag, User } from 'lucide-react';
 import { motion, useMotionValueEvent, useScroll } from 'framer-motion';
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import logo from '../assets/kiri-kita-logo.webp';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { languages, useI18n } from '../context/I18nContext';
@@ -9,7 +10,7 @@ import { brand } from '../utils/brand';
 import { categories } from '../utils/categories';
 
 const linkClass = ({ isActive }) =>
-  `text-sm font-medium transition hover:text-ink ${isActive ? 'text-ink underline underline-offset-8' : 'text-muted'}`;
+  `text-sm font-medium transition-colors hover:text-brand-strong ${isActive ? 'text-brand-strong underline decoration-brand underline-offset-8' : 'text-muted'}`;
 
 function ShopLayout() {
   const { user, logout } = useAuth();
@@ -44,12 +45,14 @@ function ShopLayout() {
         <motion.div
           animate={{ height: compact ? 66 : 82 }}
           transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-          className="mx-auto flex max-w-7xl items-center gap-4 px-4 sm:px-6 lg:gap-8 lg:px-8"
+          className="mx-auto flex max-w-screen-2xl items-center gap-4 px-3 sm:px-5 lg:gap-8 lg:px-6"
         >
           <button type="button" className="text-muted transition-colors hover:text-ink lg:hidden" onClick={() => setOpen(!open)} aria-label={t('nav.menu')} aria-expanded={open}>
             <Menu size={24} />
           </button>
-          <Link to="/" className={`font-display font-semibold tracking-[-0.06em] transition-all duration-300 ${compact ? 'text-xl' : 'text-2xl'}`}>{brand}</Link>
+          <Link to="/" aria-label={brand} className="shrink-0">
+            <img src={logo} alt={brand} className={`w-auto transition-all duration-300 ${compact ? 'h-7' : 'h-9'}`} />
+          </Link>
 
           <nav className="hidden items-center gap-6 lg:flex">
             <NavLink to="/" end className={linkClass}>{t('nav.shop')}</NavLink>
@@ -82,7 +85,7 @@ function ShopLayout() {
             <Link to="/panier" className="relative transition-transform hover:-translate-y-0.5" aria-label={t('nav.cart', { count })}>
               <ShoppingBag size={20} strokeWidth={1.5} />
               {count > 0 ? (
-                <span className="absolute -right-3 -top-3 flex h-5 min-w-5 items-center justify-center bg-ink px-1 text-xs font-semibold text-white">
+                <span className="absolute -right-3 -top-3 flex h-5 min-w-5 items-center justify-center bg-brand-strong px-1 text-xs font-semibold text-white">
                   {count}
                 </span>
               ) : null}
@@ -131,33 +134,35 @@ function ShopLayout() {
         ) : null}
       </motion.header>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-6 lg:px-8">
+      <main className="shop-main mx-auto w-full max-w-screen-2xl flex-1 px-3 py-8 sm:px-5 lg:px-6">
         <Outlet />
       </main>
 
       <footer className="border-t border-[#eaeaea] bg-[#fafafa] text-ink">
-        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.4fr_1fr] lg:px-8">
+        <div className="mx-auto grid max-w-screen-2xl gap-10 px-3 py-12 sm:px-5 md:grid-cols-[1.4fr_1fr] lg:px-6">
           <div>
-            <Link to="/" className="font-display text-2xl font-semibold tracking-[-0.06em]">{brand}</Link>
+            <Link to="/" aria-label={brand} className="inline-block">
+              <img src={logo} alt={brand} className="h-10 w-auto" />
+            </Link>
             <p className="mt-3 max-w-sm text-sm leading-6 text-muted">{t('footer.text')}</p>
           </div>
           <div className="md:justify-self-end">
-            <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-[#795a49]">{t('footer.categories')}</p>
+            <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-brand-strong">{t('footer.categories')}</p>
             <ul className="mt-4 grid grid-cols-2 gap-x-8 gap-y-3 text-sm text-muted">
               {categories.filter((key) => key !== 'other').map((key) => (
                 <li key={key}>
-                  <Link to={`/?cat=${key}`} className="transition-colors hover:text-ink">{tCategory(key)}</Link>
+                  <Link to={`/?cat=${key}`} className="transition-colors hover:text-brand-strong">{tCategory(key)}</Link>
                 </li>
               ))}
             </ul>
           </div>
         </div>
         <div className="border-t border-[#eaeaea] text-xs text-muted">
-          <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-5 text-center sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:text-left lg:px-8">
-            <p>Kiri Kita © 2026</p>
+          <div className="mx-auto flex max-w-screen-2xl flex-col gap-3 px-3 py-5 text-center sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:text-left lg:px-6">
+            <p>© 2026</p>
             <ul className="flex flex-wrap justify-center gap-x-5 gap-y-2 sm:justify-end">
-              <li><Link to="/mentions-legales" className="transition-colors hover:text-ink">{t('footer.legal')}</Link></li>
-              <li><Link to="/politique-de-confidentialite" className="transition-colors hover:text-ink">{t('footer.privacy')}</Link></li>
+              <li><Link to="/mentions-legales" className="transition-colors hover:text-brand-strong">{t('footer.legal')}</Link></li>
+              <li><Link to="/politique-de-confidentialite" className="transition-colors hover:text-brand-strong">{t('footer.privacy')}</Link></li>
             </ul>
           </div>
         </div>

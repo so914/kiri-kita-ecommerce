@@ -1,15 +1,17 @@
 # stage 1 : Build de l'application React/Vite
 
-FROM node:22-alpine AS builder
+FROM node:22-alpine3.24 AS builder
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci && npm cache clean --force
 COPY . .
+ARG VITE_API_BASE_URL=http://localhost:5001
+ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
 RUN npm run build
 
 # stage 2 : Runtime Distroless ultra-sécurisé (SANS NODE.JS)
 
-FROM ghcr.io/nginxinc/nginx-unprivileged:stable-alpine-slim
+FROM nginxinc/nginx-unprivileged:1-alpine3.24-perl
 # CORRECTION DES CVE : Passage temporaire en root pour mettre à jour les packages système
 USER root
 

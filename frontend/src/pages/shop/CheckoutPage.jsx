@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { inputClass } from '../../components/AuthCard';
+import ProductPrice from '../../components/ProductPrice';
 import ShopNotice from '../../components/ShopNotice';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
@@ -126,7 +127,7 @@ function CheckoutPage() {
                     value={method}
                     checked={form.paymentMethod === method}
                     onChange={handleChange}
-                    className="accent-[#111111]"
+                    className="accent-brand-strong"
                   />
                   {t(`payment.${method}`)}
                 </label>
@@ -163,7 +164,14 @@ function CheckoutPage() {
             {items.map((item) => (
               <div key={item._id} className="flex justify-between gap-3">
                 <span className="text-muted">{item.name} x {item.quantity}</span>
-                <span className="font-medium">{formatPrice(item.price * item.quantity)}</span>
+                <ProductPrice
+                  price={(item.basePrice ?? item.price) * item.quantity}
+                  promotionalPrice={item.promotionalPrice !== null && item.promotionalPrice !== undefined
+                    ? item.promotionalPrice * item.quantity
+                    : null}
+                  discountPercent={item.discountPercent}
+                  className="font-medium"
+                />
               </div>
             ))}
           </div>

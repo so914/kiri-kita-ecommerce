@@ -1,14 +1,37 @@
+import { useEffect, useState } from 'react';
 import { Minus, Plus, Trash2 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import ShopEmpty from '../../components/ShopEmpty';
+import ShopNotice from '../../components/ShopNotice';
+import ProductPrice from '../../components/ProductPrice';
 import { useCart } from '../../context/CartContext';
 import { useI18n } from '../../context/I18nContext';
 import { imageUrl } from '../../services/api';
+import { getShopProducts } from '../../services/shopService';
 
 function CartPage() {
-  const { items, total, setQuantity, removeItem, clear } = useCart();
-  const { t, formatPrice } = useI18n();
+  const { items, total, setQuantity, removeItem, clear, syncProducts } = useCart();
+  const { t, tError, formatPrice } = useI18n();
   const navigate = useNavigate();
+  const [priceSyncError, setPriceSyncError] = useState('');
+  const itemCount = items.length;
+
+  useEffect(() => {
+    let active = true;
+    if (itemCount) {
+      getShopProducts()
+        .then((response) => {
+          if (active) {
+            syncProducts(Array.isArray(response?.data) ? response.data : []);
+            setPriceSyncError('');
+          }
+        })
+        .catch((error) => {
+          if (active) setPriceSyncError(tError(error));
+        });
+    }
+    return () => { active = false; };
+  }, [itemCount, syncProducts, tError]);
 
   if (items.length === 0) {
     return (
@@ -30,6 +53,7 @@ function CartPage() {
         </button>
       </div>
 
+      {priceSyncError ? <ShopNotice type="error" message={priceSyncError} /> : null}
       <div className="grid gap-10 lg:grid-cols-[2fr_1fr]">
         <div className="divide-y divide-line border-y border-line">
           {items.map((item) => (
@@ -46,6 +70,12 @@ function CartPage() {
                       {item.name}
                     </Link>
                     <p className="mt-1 text-sm text-muted">{t('cart.unit', { price: formatPrice(item.price) })}</p>
+                    {item.promotionalPrice !== null && item.promotionalPrice !== undefined ? (
+                      <p className="text-xs text-muted">
+                        <del>{formatPrice(item.basePrice)}</del>
+                        <span className="ml-2 font-semibold text-accent">-{item.discountPercent}%</span>
+                      </p>
+                    ) : null}
                   </div>
                   <button type="button" onClick={() => removeItem(item._id)} aria-label={t('cart.remove')} title={t('cart.remove')} className="text-muted hover:text-accent">
                     <Trash2 size={18} />
@@ -61,7 +91,14 @@ function CartPage() {
                       <Plus size={14} />
                     </button>
                   </div>
-                  <p className="text-lg font-bold">{formatPrice(item.price * item.quantity)}</p>
+                  <ProductPrice
+                    price={(item.basePrice ?? item.price) * item.quantity}
+                    promotionalPrice={item.promotionalPrice !== null && item.promotionalPrice !== undefined
+                      ? item.promotionalPrice * item.quantity
+                      : null}
+                    discountPercent={item.discountPercent}
+                    className="text-lg font-bold"
+                  />
                 </div>
               </div>
             </div>
