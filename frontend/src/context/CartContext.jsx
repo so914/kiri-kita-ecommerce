@@ -100,6 +100,7 @@ export function CartProvider({ children }) {
   );
 }
 
+// eslint-disable-next-line react/only-export-components
 export function useCart() {
   return useContext(CartContext);
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import ShopNotice from '../../components/ShopNotice';
@@ -27,7 +27,7 @@ function ProductPage() {
   const [reviewMessage, setReviewMessage] = useState('');
   const [reviewError, setReviewError] = useState('');
 
-  const loadProduct = async () => {
+  const loadProduct = useCallback(async () => {
     try {
       const response = await getShopProduct(id);
       setProduct(response.data);
@@ -37,18 +37,18 @@ function ProductPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [id, tError]);
 
   useEffect(() => {
     loadProduct();
-  }, [id]);
+  }, [loadProduct]);
 
   const myReview = product && user ? product.reviews.find((review) => String(review.userId) === String(user.id)) : null;
 
   useEffect(() => {
     setRating(myReview ? myReview.rating : 0);
     setComment(myReview ? myReview.comment : '');
-  }, [myReview?._id]);
+  }, [myReview]);
 
   const handleAdd = () => {
     addItem(product, quantity);

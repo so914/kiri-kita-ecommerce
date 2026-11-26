@@ -7,6 +7,7 @@ import { translateAdmin } from '../i18n/admin';
 
 const dictionaries = { fr, en, ja, zh };
 
+// eslint-disable-next-line react/only-export-components
 export const languages = [
   { code: 'ja', label: '日本語' },
   { code: 'zh', label: '简体中文' },
@@ -75,6 +76,7 @@ export function I18nProvider({ children }) {
   );
 }
 
+// eslint-disable-next-line react/only-export-components
 export function useI18n() {
   return useContext(I18nContext);
 }

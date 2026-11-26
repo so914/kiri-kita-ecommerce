@@ -27,4 +27,5 @@ function Button({ className, variant, size, ...props }) {
   return <button data-slot="button" className={cn(buttonVariants({ variant, size, className }))} {...props} />
 }
 
+// eslint-disable-next-line react/only-export-components
 export { Button, buttonVariants }

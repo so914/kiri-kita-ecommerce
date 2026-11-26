@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import ShopEmpty from '../../components/ShopEmpty';
 import ShopNotice from '../../components/ShopNotice';
@@ -18,20 +18,21 @@ function MyOrdersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    async function load() {
-      try {
-        const response = await getMyOrders(token);
-        setOrders(response.data || []);
-      } catch (err) {
-        if (err.status === 401) logout();
-        setError(tError(err));
-      } finally {
-        setLoading(false);
-      }
+  const load = useCallback(async () => {
+    try {
+      const response = await getMyOrders(token);
+      setOrders(response.data || []);
+    } catch (err) {
+      if (err.status === 401) logout();
+      setError(tError(err));
+    } finally {
+      setLoading(false);
     }
+  }, [logout, tError, token]);
+
+  useEffect(() => {
     load();
-  }, []);
+  }, [load]);
 
   return (
     <div className="space-y-6">
