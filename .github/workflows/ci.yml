@@ -8,14 +8,30 @@ on:
   pull_request:
     branches:
       - main
-  workflow_dispatch:
 
 jobs:
-  test:
+  lint:
+    name: Vérification du code (frontend)
     runs-on: ubuntu-latest
+     # définit le dossier frontend par défaut pour toutes les commandes "run"
+    defaults:
+      run:
+        working-directory: ./frontend
+
+
     steps:
       - name : Copier le code source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v3d3c42e5aac5ba805825da76410c181273ba90b1        #v7
         
-      - name: Afficher un message
-        run: echo 'Début du pipeline CI/CD'
+      - name: Installer et configuer Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1       #v7
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: 'frontend/package-lock.json' # Indispensable car le lockfile n'est pas à la racine
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Linter le code
+        run: npm run lint
