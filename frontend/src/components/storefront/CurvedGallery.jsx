@@ -1,20 +1,42 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { imageUrl } from '../../services/api';
 import './curved-gallery.css';
 
-function CurvedGallery({ items, selectedId, onHover, onSelect, ariaLabel }) {
+const MIN_POSITIONS = 16;
+const GAP = 0.86;
+const PERSPECTIVE_RATIO = 2.09;
+const CARD_RATIO = 1.14;
+const MIN_RADIUS = 0.15;
+const MIN_CARD = 0.07;
+
+function CurvedGallery({ items, selectedId, onHover, onSelect, onLeave, ariaLabel }) {
   const stageRef = useRef(null);
   const cardRefs = useRef([]);
   const draggedRef = useRef(false);
+  const moveToRef = useRef(null);
   const reduceMotion = useReducedMotion();
+
+  const slots = useMemo(() => {
+    if (!items.length) return [];
+    const repeat = Math.ceil(MIN_POSITIONS / items.length);
+    return Array.from({ length: items.length * repeat }, (_, index) => ({
+      key: `${items[index % items.length].id}-${index}`,
+      item: items[index % items.length],
+    }));
+  }, [items]);
 
   useEffect(() => {
     const stage = stageRef.current;
-    const cards = cardRefs.current.slice(0, items.length);
-    const count = items.length;
-    if (!stage || !count) return undefined;
+    const total = slots.length;
+    const cards = cardRefs.current.slice(0, total);
+    if (!stage || !total) return undefined;
 
+    const count = total;
+    const step = (Math.PI * 2) / count;
+    let radius = 0;
+    let perspective = 0;
+    let limit = 0;
     let target = 0;
     let current = 0;
     let dragging = false;
@@ -25,14 +47,38 @@ function CurvedGallery({ items, selectedId, onHover, onSelect, ariaLabel }) {
     let lastTime = 0;
     let frameId = 0;
 
-    const getSpacing = () => stage.clientWidth / Math.max(4, Math.min(count, 18));
+    const getSpacing = () => stage.clientWidth / 16;
 
     const layout = () => {
       const width = stage.clientWidth;
-      const cardWidth = Math.min(260, Math.max(140, width * 0.22));
-      stage.style.setProperty('--cg-card', `${cardWidth}px`);
-      stage.style.setProperty('--cg-height', `${Math.min(420, width * (width < 700 ? 0.82 : 0.42))}px`);
-      stage.style.setProperty('--cg-perspective', `${Math.max(480, width * 0.78)}px`);
+      const base = Math.max(width, 520);
+      radius = Math.max(base * MIN_RADIUS, (base * MIN_CARD) / (step * GAP));
+      perspective = radius * PERSPECTIVE_RATIO;
+      const cardWidth = radius * step * GAP;
+      const cardHeight = cardWidth * CARD_RATIO;
+
+      let best = 0;
+      let edgeScale = 0;
+      limit = 0;
+      for (let angle = 0; angle < Math.PI; angle += 0.005) {
+        const depth = radius * (1 - Math.cos(angle));
+        if (perspective - depth <= 0) break;
+        const scale = perspective / (perspective - depth);
+        const projected = radius * Math.sin(angle) * scale;
+        if (projected > best) {
+          best = projected;
+          limit = angle;
+        }
+        if (!edgeScale && projected >= width / 2) edgeScale = scale;
+      }
+      if (!edgeScale) {
+        const depth = radius * (1 - Math.cos(limit));
+        edgeScale = perspective / (perspective - depth);
+      }
+
+      stage.style.setProperty('--cg-card-w', `${cardWidth}px`);
+      stage.style.setProperty('--cg-card-h', `${cardHeight}px`);
+      stage.style.setProperty('--cg-height', `${cardHeight * edgeScale * 1.04}px`);
     };
 
     const render = (time) => {
@@ -42,37 +88,34 @@ function CurvedGallery({ items, selectedId, onHover, onSelect, ariaLabel }) {
         return;
       }
 
-      const width = stage.clientWidth;
-      const spacing = getSpacing();
       if (!hovering && !dragging && !reduceMotion && lastTime) {
-        target += Math.min(time - lastTime, 50) * 0.00028;
+        target += Math.min(time - lastTime, 50) * 0.0005;
       }
       lastTime = time;
-
-      const previous = current;
-      current += (target - current) * (reduceMotion ? 1 : 0.14);
-      const speed = Math.abs(current - previous);
-      const maxVerticalOffset = Math.min(120, stage.clientHeight * 0.22);
+      current += (target - current) * (reduceMotion ? 1 : 0.16);
 
       cards.forEach((card, index) => {
         if (!card) return;
         let relative = index - current;
         relative = (((relative + count / 2) % count) + count) % count - count / 2;
 
-        const x = relative * spacing;
-        const curve = Math.max(-1.3, Math.min(1.3, x / (width * 0.5)));
-        const edge = Math.min(Math.abs(curve), 1);
-        const angle = curve * 54;
-        const depth = edge * edge * Math.min(150, width * 0.16);
-        const y = -edge * edge * maxVerticalOffset;
-        const scale = 1.12 - edge * 0.38;
-        const blur = Math.min(8, edge * edge * (1.2 + speed * 70));
+        const angle = relative * step;
+        if (Math.abs(angle) > limit) {
+          card.style.visibility = 'hidden';
+          return;
+        }
 
-        card.style.transform = `translate3d(${x}px, ${y}px, ${depth}px) rotateY(${-angle}deg) scale(${scale})`;
-        card.style.filter = `blur(${blur.toFixed(2)}px)`;
-        card.style.zIndex = String(Math.round(100 - edge * 60));
-        card.style.visibility = Math.abs(x) < width * 0.8 + 260 ? 'visible' : 'hidden';
+        const x = radius * Math.sin(angle);
+        const z = radius * (1 - Math.cos(angle));
+        card.style.visibility = 'visible';
+        card.style.transform = `perspective(${perspective}px) translate3d(${x}px, 0, ${z}px) rotateY(${(-angle * 180) / Math.PI}deg)`;
+        card.style.zIndex = String(Math.round(z));
       });
+    };
+
+    moveToRef.current = (index) => {
+      target = index + Math.round((target - index) / count) * count;
+      if (reduceMotion) render(performance.now());
     };
 
     const onPointerDown = (event) => {
@@ -95,11 +138,6 @@ function CurvedGallery({ items, selectedId, onHover, onSelect, ariaLabel }) {
       if (!dragging) return;
       dragging = false;
       delete stage.dataset.drag;
-      target = Math.round(target);
-      if (draggedRef.current) {
-        const activeIndex = ((target % count) + count) % count;
-        onSelect(items[activeIndex]);
-      }
       if (reduceMotion) render(performance.now());
       window.setTimeout(() => { draggedRef.current = false; }, 0);
     };
@@ -113,15 +151,14 @@ function CurvedGallery({ items, selectedId, onHover, onSelect, ariaLabel }) {
     };
 
     const onKeyDown = (event) => {
-      if (event.key === 'ArrowRight') target += 1;
-      if (event.key === 'ArrowLeft') target -= 1;
-      if (reduceMotion && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) {
-        render(performance.now());
-      }
+      if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+      event.preventDefault();
+      target += event.key === 'ArrowRight' ? 1 : -1;
+      if (reduceMotion) render(performance.now());
     };
 
     const onEnter = () => { hovering = true; };
-    const onLeave = () => { hovering = false; };
+    const onExit = () => { hovering = false; };
 
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
@@ -137,7 +174,7 @@ function CurvedGallery({ items, selectedId, onHover, onSelect, ariaLabel }) {
     stage.addEventListener('pointerup', onPointerUp);
     stage.addEventListener('pointercancel', onPointerUp);
     stage.addEventListener('pointerenter', onEnter);
-    stage.addEventListener('pointerleave', onLeave);
+    stage.addEventListener('pointerleave', onExit);
     stage.addEventListener('wheel', onWheel, { passive: false });
     stage.addEventListener('keydown', onKeyDown);
 
@@ -150,11 +187,11 @@ function CurvedGallery({ items, selectedId, onHover, onSelect, ariaLabel }) {
       stage.removeEventListener('pointerup', onPointerUp);
       stage.removeEventListener('pointercancel', onPointerUp);
       stage.removeEventListener('pointerenter', onEnter);
-      stage.removeEventListener('pointerleave', onLeave);
+      stage.removeEventListener('pointerleave', onExit);
       stage.removeEventListener('wheel', onWheel);
       stage.removeEventListener('keydown', onKeyDown);
     };
-  }, [items, onSelect, reduceMotion]);
+  }, [slots, reduceMotion]);
 
   return (
     <div
@@ -163,27 +200,35 @@ function CurvedGallery({ items, selectedId, onHover, onSelect, ariaLabel }) {
       tabIndex={0}
       role="region"
       aria-label={ariaLabel}
+      onPointerLeave={(event) => {
+        if (event.pointerType === 'mouse') onLeave?.();
+      }}
     >
       <div className="cg-scene">
         <div className="cg-ring">
-          {items.map((item, index) => (
+          {slots.map(({ key, item }, index) => (
             <button
               type="button"
-              key={item.id}
+              key={key}
               ref={(element) => { cardRefs.current[index] = element; }}
-              className="cg-card promo-card"
-              data-front={selectedId === item.id}
+              className="cg-card"
               aria-pressed={selectedId === item.id}
               aria-label={item.label}
-              onPointerEnter={() => onHover(item)}
+              onPointerEnter={(event) => {
+                if (event.pointerType === 'mouse') onHover(item);
+              }}
               onClick={() => {
                 if (draggedRef.current) return;
+                moveToRef.current?.(index);
                 onSelect(item);
               }}
             >
               <img src={imageUrl(item.image)} alt="" draggable="false" />
-              <span className="promo-glare" />
-              {item.badge ? <span className="promo-num"><i>{item.badge}</i></span> : null}
+              {item.badge ? (
+                <span className="absolute left-1 top-1 bg-brand-strong px-1.5 py-1 text-[10px] font-semibold leading-none text-white">
+                  {item.badge}
+                </span>
+              ) : null}
             </button>
           ))}
         </div>

@@ -9,7 +9,7 @@ import AdminTranslate from '../../components/AdminTranslate';
 import { useI18n } from '../../context/I18nContext';
 
 function ProductsPage({ onSwitchView, onViewProduct, onEditProduct, onCreateProduct }) {
-  const { formatPrice } = useI18n();
+  const { formatPrice, ta } = useI18n();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -66,24 +66,22 @@ function ProductsPage({ onSwitchView, onViewProduct, onEditProduct, onCreateProd
 
   return (
     <AdminTranslate>
-    <div className="space-y-6">
-      <div className="bg-mist p-6 sm:p-8">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.35em] text-muted">Products</p>
-            <h2 className="mt-2 text-2xl font-semibold text-ink">Product management</h2>
-          </div>
-          <div className="flex flex-wrap gap-3">
+    <div className="mt-8 space-y-7">
+      <div className="flex flex-wrap items-end justify-between gap-4 bg-gradient-to-r from-[#edf7f1] via-white to-white px-6 py-8">
+        <div>
+          <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-brand-strong">Kiri Kita</p>
+          <h2 className="heading text-3xl">{ta('Product management')}</h2>
+        </div>
+        <div className="flex flex-wrap gap-3">
             <button type="button" onClick={() => onSwitchView('products-list')} className="bg-ink px-4 py-2 text-sm font-semibold text-white transition hover:opacity-85">All products</button>
             <button type="button" onClick={onCreateProduct} className="border border-line px-4 py-2 text-sm font-semibold text-muted transition hover:bg-mist">Create product</button>
-          </div>
         </div>
       </div>
 
       {success ? <AlertMessage type="success" title="Success" message={success} /> : null}
       {error ? <AlertMessage type="error" title="Error" message={error} /> : null}
 
-      <div className="bg-mist p-6">
+      <div className="space-y-4 border border-[#e5eee9] bg-white p-5 shadow-[0_8px_24px_rgba(36,103,83,0.05)] sm:p-6">
         <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name or description" className="w-full border border-line bg-white px-4 py-3 text-sm text-ink outline-none transition focus:border-ink lg:max-w-sm" />
           <div className="flex flex-wrap gap-3">
@@ -104,10 +102,10 @@ function ProductsPage({ onSwitchView, onViewProduct, onEditProduct, onCreateProd
         ) : filteredProducts.length === 0 ? (
           <EmptyState title="No products found" message="Create a new product or adjust your filters." actionLabel="Create product" onAction={onCreateProduct} />
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto border border-[#e5eee9] bg-white">
             <table className="min-w-full divide-y divide-line text-sm">
               <thead>
-                <tr className="text-left text-muted">
+                <tr className="bg-[#edf7f1] text-left text-brand-strong">
                   <th className="px-3 py-3 font-medium">Name</th>
                   <th className="px-3 py-3 font-medium">Category</th>
                   <th className="px-3 py-3 font-medium">Price (XAF)</th>
@@ -118,7 +116,7 @@ function ProductsPage({ onSwitchView, onViewProduct, onEditProduct, onCreateProd
               </thead>
               <tbody className="divide-y divide-line">
                 {filteredProducts.map((product) => (
-                  <tr key={product._id} className="text-muted">
+                  <tr key={product._id} className="text-muted transition-colors hover:bg-[#f6fbf8]">
                     <td className="px-3 py-3">
                       <div className="flex items-center gap-3">
                         {product.images?.[0] ? <img src={imageUrl(product.images[0])} alt="" className="h-12 w-12 object-cover" /> : null}

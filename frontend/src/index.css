@@ -77,7 +77,7 @@
   --border: #e4e1dc;
   --input: #e4e1dc;
   --ring: #287d6e;
-  --chart-1: #111111;
+  --chart-1: #287d6e;
   --chart-2: #b8322a;
   --chart-3: #8c8982;
   --chart-4: #c9b79c;
@@ -118,6 +118,22 @@ body {
 
 * {
   box-sizing: border-box;
+}
+
+#admin-app .bg-ink {
+  background-color: var(--color-brand-strong);
+}
+
+#admin-app .hover\:bg-ink:hover {
+  background-color: #236457;
+}
+
+#admin-app .border-ink {
+  border-color: var(--color-brand-strong);
+}
+
+#admin-app .focus\:border-ink:focus {
+  border-color: var(--color-brand-strong);
 }
 
 #root {

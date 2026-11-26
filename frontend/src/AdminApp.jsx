@@ -93,9 +93,9 @@ function AdminApp() {
   };
 
   return (
-    <div className="min-h-screen bg-white text-ink">
+    <div id="admin-app" className="min-h-screen bg-[#faf9f7] text-ink">
       <Navbar activeView={activeView} onNavigate={(view) => { setActiveView(view); resetUserState(); resetProductState(); resetOrderState(); }} />
-      <main className="mx-auto max-w-screen-2xl px-3 py-6 sm:px-5 lg:px-6">
+      <main className="mx-auto max-w-screen-2xl px-3 py-8 sm:px-5 lg:px-6">
         {renderView()}
       </main>
     </div>

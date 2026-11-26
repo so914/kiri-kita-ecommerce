@@ -4,6 +4,7 @@ import AlertMessage from '../components/AlertMessage';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { getProducts } from '../services/productService';
 import { imageUrl } from '../services/api';
+import { useI18n } from '../context/I18nContext';
 import {
   getAdminHomepageSettings,
   saveHomepageSettings,
@@ -12,6 +13,7 @@ import {
 const emptyFeaturedProducts = ['', '', '', ''];
 
 function StorefrontSettingsPage() {
+  const { ta } = useI18n();
   const [products, setProducts] = useState([]);
   const [heroProductId, setHeroProductId] = useState('');
   const [featuredProductIds, setFeaturedProductIds] = useState(emptyFeaturedProducts);
@@ -86,13 +88,15 @@ function StorefrontSettingsPage() {
 
   return (
     <AdminTranslate>
-      <div className="space-y-6">
-        <div className="bg-mist p-6 sm:p-8">
-          <p className="text-sm font-semibold uppercase tracking-[0.35em] text-muted">Storefront</p>
-          <h2 className="mt-2 text-2xl font-semibold text-ink">Homepage visuals</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
-            Choose the homepage hero and featured products. Manage promotion discounts and dates from each product’s settings.
-          </p>
+      <div className="mt-8 space-y-7">
+        <div className="flex flex-wrap items-end justify-between gap-4 bg-gradient-to-r from-[#edf7f1] via-white to-white px-6 py-8">
+          <div>
+            <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-brand-strong">Kiri Kita</p>
+            <h2 className="heading text-3xl">{ta('Homepage visuals')}</h2>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
+              Choose the homepage hero and featured products. Manage promotion discounts and dates from each product’s settings.
+            </p>
+          </div>
         </div>
 
         {error ? <AlertMessage type="error" title="Error" message={error} /> : null}
@@ -110,7 +114,7 @@ function StorefrontSettingsPage() {
               />
             ) : null}
 
-            <section className="bg-mist p-6 sm:p-8">
+            <section className="border border-[#e5eee9] bg-white p-6 shadow-[0_8px_24px_rgba(36,103,83,0.05)] sm:p-8">
               <h3 className="text-lg font-semibold text-ink">Homepage hero</h3>
               <p className="mt-1 text-sm text-muted">This product’s cover image appears in the main banner.</p>
               <div className="mt-5 grid gap-5 sm:grid-cols-[minmax(0,1fr)_12rem] sm:items-start">
@@ -137,17 +141,17 @@ function StorefrontSettingsPage() {
                   <img
                     src={imageUrl(heroProduct.images[0])}
                     alt={heroProduct.name}
-                    className="aspect-[4/5] w-full bg-white object-cover"
+                    className="aspect-[4/5] w-full border border-[#e5eee9] bg-white object-cover"
                   />
                 ) : (
-                  <div className="flex aspect-[4/5] items-center justify-center bg-white px-4 text-center text-sm text-muted">
+                  <div className="flex aspect-[4/5] items-center justify-center border border-dashed border-[#b8d8c8] bg-[#f6fbf8] px-4 text-center text-sm text-muted">
                     Select a product to preview its cover image.
                   </div>
                 )}
               </div>
             </section>
 
-            <section className="bg-mist p-6 sm:p-8">
+            <section className="border border-[#e5eee9] bg-white p-6 shadow-[0_8px_24px_rgba(36,103,83,0.05)] sm:p-8">
               <h3 className="text-lg font-semibold text-ink">Featured selection</h3>
               <p className="mt-1 text-sm text-muted">Choose four different products. Their cover images appear in the staggered layout.</p>
               <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
@@ -181,10 +185,10 @@ function StorefrontSettingsPage() {
                         <img
                           src={imageUrl(selectedProduct.images[0])}
                           alt={selectedProduct.name}
-                          className="aspect-[4/5] w-full bg-white object-cover"
+                          className="aspect-[4/5] w-full border border-[#e5eee9] bg-white object-cover"
                         />
                       ) : (
-                        <div className="flex aspect-[4/5] items-center justify-center bg-white px-4 text-center text-sm text-muted">
+                        <div className="flex aspect-[4/5] items-center justify-center border border-dashed border-[#b8d8c8] bg-[#f6fbf8] px-4 text-center text-sm text-muted">
                           Select a product to preview its cover image.
                         </div>
                       )}

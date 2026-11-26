@@ -8,7 +8,7 @@ import AdminTranslate from '../../components/AdminTranslate';
 import { useI18n } from '../../context/I18nContext';
 
 function UsersPage({ onSwitchView, onViewUser, onEditUser, onCreateUser }) {
-  const { lang } = useI18n();
+  const { lang, ta } = useI18n();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -59,14 +59,13 @@ function UsersPage({ onSwitchView, onViewUser, onEditUser, onCreateUser }) {
 
   return (
     <AdminTranslate>
-    <div className="space-y-6">
-      <div className="bg-mist p-6 sm:p-8">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.35em] text-muted">Users</p>
-            <h2 className="mt-2 text-2xl font-semibold text-ink">User management</h2>
-          </div>
-          <div className="flex flex-wrap gap-3">
+    <div className="mt-8 space-y-7">
+      <div className="flex flex-wrap items-end justify-between gap-4 bg-gradient-to-r from-[#edf7f1] via-white to-white px-6 py-8">
+        <div>
+          <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-brand-strong">Kiri Kita</p>
+          <h2 className="heading text-3xl">{ta('User management')}</h2>
+        </div>
+        <div className="flex flex-wrap gap-3">
             <button
               type="button"
               onClick={() => onSwitchView('users-list')}
@@ -81,14 +80,13 @@ function UsersPage({ onSwitchView, onViewUser, onEditUser, onCreateUser }) {
             >
               Create user
             </button>
-          </div>
         </div>
       </div>
 
       {success ? <AlertMessage type="success" title="Success" message={success} /> : null}
       {error ? <AlertMessage type="error" title="Error" message={error} /> : null}
 
-      <div className="bg-mist p-6">
+      <div className="space-y-4 border border-[#e5eee9] bg-white p-5 shadow-[0_8px_24px_rgba(36,103,83,0.05)] sm:p-6">
         <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <input
             value={search}
@@ -104,10 +102,10 @@ function UsersPage({ onSwitchView, onViewUser, onEditUser, onCreateUser }) {
         ) : filteredUsers.length === 0 ? (
           <EmptyState title="No users found" message="Create a new user or adjust your search." actionLabel="Create user" onAction={onCreateUser} />
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto border border-[#e5eee9] bg-white">
             <table className="min-w-full divide-y divide-line text-sm">
               <thead>
-                <tr className="text-left text-muted">
+                <tr className="bg-[#edf7f1] text-left text-brand-strong">
                   <th className="px-3 py-3 font-medium">Name</th>
                   <th className="px-3 py-3 font-medium">Email</th>
                   <th className="px-3 py-3 font-medium">Age</th>
@@ -117,7 +115,7 @@ function UsersPage({ onSwitchView, onViewUser, onEditUser, onCreateUser }) {
               </thead>
               <tbody className="divide-y divide-line">
                 {filteredUsers.map((user) => (
-                  <tr key={user._id} className="text-muted">
+                  <tr key={user._id} className="text-muted transition-colors hover:bg-[#f6fbf8]">
                     <td className="px-3 py-3 font-medium text-ink">{user.name}</td>
                     <td className="px-3 py-3">{user.email}</td>
                     <td className="px-3 py-3">{user.age ?? '—'}</td>

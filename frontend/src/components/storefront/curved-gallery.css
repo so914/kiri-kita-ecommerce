@@ -13,52 +13,44 @@
   cursor: grabbing;
 }
 
-.cg-stage:focus-visible {
-  outline: 2px solid var(--color-brand-strong);
-  outline-offset: 4px;
-}
-
 .cg-scene {
   position: absolute;
   inset: 0;
-  perspective: var(--cg-perspective, 900px);
 }
 
 .cg-ring {
   position: absolute;
   left: 50%;
   top: 50%;
-  transform-style: preserve-3d;
 }
 
 .cg-card {
   position: absolute;
-  width: var(--cg-card, 160px);
-  height: calc(var(--cg-card, 160px) * 1.14);
-  left: calc(var(--cg-card, 160px) / -2);
-  top: calc(var(--cg-card, 160px) * -0.57);
-  overflow: hidden;
-  border: 0;
-  border-radius: 0;
+  width: var(--cg-card-w, 60px);
+  height: var(--cg-card-h, 68px);
+  left: calc(var(--cg-card-w, 60px) / -2);
+  top: calc(var(--cg-card-h, 68px) / -2);
   padding: 0;
-  background: transparent;
-  color: inherit;
-  text-align: left;
-  will-change: transform, filter;
+  border: 0;
+  overflow: hidden;
+  background: #d9d9d4;
+  border-radius: 0;
+  cursor: inherit;
+  visibility: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  will-change: transform;
+}
+
+.cg-card[aria-pressed='true'] {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
 }
 
 .cg-card img {
-  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
   pointer-events: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cg-card,
-  .cg-card img,
-  .promo-glare {
-    transition: none;
-  }
 }

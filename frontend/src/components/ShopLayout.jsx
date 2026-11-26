@@ -2,7 +2,7 @@ import { Menu, Search, ShoppingBag, User } from 'lucide-react';
 import { motion, useMotionValueEvent, useScroll } from 'framer-motion';
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import logo from '../assets/kiri-kita-logo.webp';
+import logo from '../assets/kirikita-logo.png';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { languages, useI18n } from '../context/I18nContext';
@@ -51,7 +51,7 @@ function ShopLayout() {
             <Menu size={24} />
           </button>
           <Link to="/" aria-label={brand} className="shrink-0">
-            <img src={logo} alt={brand} className={`w-auto transition-all duration-300 ${compact ? 'h-7' : 'h-9'}`} />
+            <img src={logo} alt={brand} className={` transition-all duration-300 ${compact ? 'h-12 w-12' : 'h-16 w-16'}`} />
           </Link>
 
           <nav className="hidden items-center gap-6 lg:flex">
@@ -142,7 +142,7 @@ function ShopLayout() {
         <div className="mx-auto grid max-w-screen-2xl gap-10 px-3 py-12 sm:px-5 md:grid-cols-[1.4fr_1fr] lg:px-6">
           <div>
             <Link to="/" aria-label={brand} className="inline-block">
-              <img src={logo} alt={brand} className="h-10 w-auto" />
+              <img src={logo} alt={brand} className="h-20 w-20" />
             </Link>
             <p className="mt-3 max-w-sm text-sm leading-6 text-muted">{t('footer.text')}</p>
           </div>

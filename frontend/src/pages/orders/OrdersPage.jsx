@@ -8,7 +8,7 @@ import AdminTranslate from '../../components/AdminTranslate';
 import { useI18n } from '../../context/I18nContext';
 
 function OrdersPage({ onSwitchView, onViewOrder, onEditOrder, onCreateOrder }) {
-  const { formatPrice } = useI18n();
+  const { formatPrice, ta } = useI18n();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -64,24 +64,22 @@ function OrdersPage({ onSwitchView, onViewOrder, onEditOrder, onCreateOrder }) {
 
   return (
     <AdminTranslate>
-    <div className="space-y-6">
-      <div className="bg-mist p-6 sm:p-8">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.35em] text-muted">Orders</p>
-            <h2 className="mt-2 text-2xl font-semibold text-ink">Order management</h2>
-          </div>
-          <div className="flex flex-wrap gap-3">
+    <div className="mt-8 space-y-7">
+      <div className="flex flex-wrap items-end justify-between gap-4 bg-gradient-to-r from-[#edf7f1] via-white to-white px-6 py-8">
+        <div>
+          <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-brand-strong">Kiri Kita</p>
+          <h2 className="heading text-3xl">{ta('Order management')}</h2>
+        </div>
+        <div className="flex flex-wrap gap-3">
             <button type="button" onClick={() => onSwitchView('orders-list')} className="bg-ink px-4 py-2 text-sm font-semibold text-white transition hover:opacity-85">All orders</button>
             <button type="button" onClick={onCreateOrder} className="border border-line px-4 py-2 text-sm font-semibold text-muted transition hover:bg-mist">Create order</button>
-          </div>
         </div>
       </div>
 
       {success ? <AlertMessage type="success" title="Success" message={success} /> : null}
       {error ? <AlertMessage type="error" title="Error" message={error} /> : null}
 
-      <div className="bg-mist p-6">
+      <div className="space-y-4 border border-[#e5eee9] bg-white p-5 shadow-[0_8px_24px_rgba(36,103,83,0.05)] sm:p-6">
         <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by order ID or customer" className="w-full border border-line bg-white px-4 py-3 text-sm text-ink outline-none transition focus:border-ink lg:max-w-sm" />
           <div className="flex flex-wrap gap-3">
@@ -107,10 +105,10 @@ function OrdersPage({ onSwitchView, onViewOrder, onEditOrder, onCreateOrder }) {
         ) : filteredOrders.length === 0 ? (
           <EmptyState title="No orders found" message="Create a new order or adjust your filters." actionLabel="Create order" onAction={onCreateOrder} />
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto border border-[#e5eee9] bg-white">
             <table className="min-w-full divide-y divide-line text-sm">
               <thead>
-                <tr className="text-left text-muted">
+                <tr className="bg-[#edf7f1] text-left text-brand-strong">
                   <th className="px-3 py-3 font-medium">Order ID</th>
                   <th className="px-3 py-3 font-medium">Customer</th>
                   <th className="px-3 py-3 font-medium">Items</th>
@@ -122,7 +120,7 @@ function OrdersPage({ onSwitchView, onViewOrder, onEditOrder, onCreateOrder }) {
               </thead>
               <tbody className="divide-y divide-line">
                 {filteredOrders.map((order) => (
-                  <tr key={order._id} className="text-muted">
+                  <tr key={order._id} className="text-muted transition-colors hover:bg-[#f6fbf8]">
                     <td className="px-3 py-3 font-medium text-ink">{order._id?.slice(-6)}</td>
                     <td className="px-3 py-3">{order.user?.name || order.user || '—'}</td>
                     <td className="px-3 py-3">{order.products?.length || 0}</td>
