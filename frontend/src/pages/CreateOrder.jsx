@@ -364,8 +364,7 @@ function CreateOrder() {
                 className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white outline-none transition focus:border-sky-500"
               >
                 <option value="COD">COD</option>
-                <option value="UPI">UPI</option>
-                <option value="Card">Card</option>
+                <option value="Simulated">Simulated</option>
               </select>
             </div>
             <div>

@@ -1,11 +1,12 @@
-const API_BASE_URL =import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001';
+const apiBase = API_BASE_URL === '/' ? '' : API_BASE_URL;
 
 export async function request(path, options = {}) {
   const { token, headers, body, ...rest } = options;
   const isForm = body instanceof FormData;
   const bearer = token ?? localStorage.getItem('shop_token');
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  const response = await fetch(`${apiBase}${path}`, {
     ...rest,
     body,
     headers: {
@@ -32,7 +33,7 @@ export async function request(path, options = {}) {
 }
 
 export function imageUrl(path) {
-  return path ? `${API_BASE_URL}${path}` : '';
+  return path ? `${apiBase}${path}` : '';
 }
 
 export { API_BASE_URL };

@@ -70,7 +70,3 @@ export function placeOrder(token, payload) {
 export function getMyOrders(token) {
   return request('/store/orders', { token });
 }
-
-export function getOrderPaymentStatus(token, orderId) {
-  return request(`/store/orders/${orderId}/payment-status`, { token });
-}
