@@ -119,7 +119,7 @@ Promotions are active from their start time up to, but not including, their end 
 | shippingAddress.city | String | Yes | Trimmed |
 | shippingAddress.state | String | Yes | Trimmed |
 | shippingAddress.pincode | String | Yes | Trimmed |
-| paymentMethod | String | Yes | Enum: COD, UPI, Card |
+| paymentMethod | String | Yes | Enum: COD, Simulated |
 | paymentStatus | String | No | Enum: pending, paid, failed |
 | createdAt | Date | Auto | Timestamp |
 | updatedAt | Date | Auto | Timestamp |

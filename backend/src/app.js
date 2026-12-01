@@ -9,12 +9,10 @@ const storefrontSettingsRoutes=require("./routes/storefrontSettings.routes");
 const statsRoutes=require("./routes/stats.routes");
 const {uploadsDir}=require("./utils/files");
 const {requireAdmin}=require("./middleware/auth");
-const {stripeWebhook}=require("./controllers/payment.controller");
 
 const app=express();
 
 app.use(cors());
-app.post("/store/payments/stripe/webhook",express.raw({type:"application/json"}),stripeWebhook);
 app.use(express.json());
 
 app.use("/uploads",express.static(uploadsDir,{

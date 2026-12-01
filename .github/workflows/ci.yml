@@ -8,6 +8,9 @@ on:
   pull_request:
     branches:
       - main
+  workflow_dispatch:
+    branches:
+      - main
 
 permissions:
   contents: read
@@ -15,7 +18,7 @@ permissions:
 jobs:
   lint:
     name: Vérification du code (frontend)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
      # définit le dossier frontend par défaut pour toutes les commandes "run"
     defaults:
       run:
@@ -42,14 +45,14 @@ jobs:
 
   test:
     name: Tests unitaires (backend)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     defaults:
       run:
         working-directory: ./backend
 
     steps:
       - name : Copier le code source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1        #v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1        #v7.0.1
         
       - name: Installer et configuer Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1       #v7
@@ -67,7 +70,7 @@ jobs:
 
   scan-trivy:
     name: Scan de sécurité (Trivy)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
 
     steps:
       - name: Copier le code source
@@ -81,3 +84,18 @@ jobs:
           severity: 'HIGH,CRITICAL'
           exit-code: '1' # Fait échouer le job si une faille HIGH ou CRITICAL est trouvée
           ignore-unfixed: true # Optionnel : ignore les failles qui n'ont pas encore de correctif disponible
+
+  build:
+    name: Build
+    runs-on: ubuntu-26.04
+    needs: [lint, test, scan-trivy]
+
+    steps:
+      - name: Récupération du code source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   #v7.0.1
+
+      - name: Builder l'image Docker du backend
+        run: docker build -t backend:latest ./backend
+
+      - name: Builder l'image Docker du frontend
+        run: docker build -t frontend:latest ./frontend

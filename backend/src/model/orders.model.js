@@ -93,24 +93,9 @@ const orderSchema = new mongoose.Schema(
             type: String,
             enum: [
                 "COD",
-                "UPI",
-                "Card",
-                "MobileMoney",
-                "Konbini",
-                "BankTransfer",
-                "StripeTest",
-                "MTNMoMo"
+                "Simulated"
             ],
             required: true,
-        },
-
-        paymentReference: {
-            type: String,
-            trim: true,
-        },
-
-        paymentExpiresAt: {
-            type: Date,
         },
 
         paymentStatus: {

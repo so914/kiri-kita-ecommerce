@@ -257,11 +257,7 @@ const translations = {
     purses: 'Porte-monnaie',
     charms: 'Porte-bonheur',
     COD: 'Paiement à la livraison',
-    MobileMoney: 'Mobile Money',
-    Konbini: 'Konbini',
-    BankTransfer: 'Virement bancaire',
-    StripeTest: 'Carte bancaire (Stripe test)',
-    MTNMoMo: 'MTN Mobile Money',
+    Simulated: 'Paiement simulé',
     'New user': 'Nouvel utilisateur',
   },
   ja: {
@@ -522,11 +518,7 @@ const translations = {
     purses: '小銭入れ',
     charms: 'お守り',
     COD: '代金引換',
-    MobileMoney: 'モバイル決済',
-    Konbini: 'コンビニ払い',
-    BankTransfer: '銀行振込',
-    StripeTest: 'クレジットカード（Stripeテスト）',
-    MTNMoMo: 'MTN Mobile Money',
+    Simulated: 'シミュレーション決済',
   },
   zh: {
     Admin: '管理员',
@@ -786,11 +778,7 @@ const translations = {
     purses: '零钱包',
     charms: '护身符',
     COD: '货到付款',
-    MobileMoney: '移动支付',
-    Konbini: '便利店付款',
-    BankTransfer: '银行转账',
-    StripeTest: '银行卡（Stripe测试）',
-    MTNMoMo: 'MTN Mobile Money',
+    Simulated: '模拟付款',
   },
 };
 

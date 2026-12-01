@@ -19,10 +19,6 @@ Copier `backend/.env.example` en `backend/.env` puis remplir :
 - `FRONTEND_URL` : adresse du site, utilisee dans les liens des mails.
 - `ADMIN_LANGUAGE` : langue des alertes admin (fr, en, ja ou zh).
 - `STATS_TIMEZONE` : fuseau des statistiques (Asia/Tokyo par defaut).
-- `STRIPE_SECRET_KEY` et `STRIPE_WEBHOOK_SECRET` : identifiants Stripe de test et signature du webhook.
-- `MTN_MOMO_SUBSCRIPTION_KEY`, `MTN_MOMO_API_USER` et `MTN_MOMO_API_KEY` : identifiants MTN MoMo Sandbox.
-- `MTN_MOMO_BASE_URL` : endpoint MTN sandbox (ne pas utiliser l'endpoint de production).
-- `MTN_MOMO_CALLBACK_URL` : URL HTTPS publique facultative vers `/store/payments/momo/callback`; le backend reverifie le statut aupres de MTN avant de valider la commande.
 
 `frontend/.env` contient `VITE_API_BASE_URL` (adresse du backend).
 
@@ -59,12 +55,9 @@ Boutique sur `http://localhost:8090`, API sur `http://localhost:5001`.
 Categories possibles : `figurines`, `wigs`, `postcards`, `purses`, `charms`, `other`.
 Cette commande se lance sur la machine qui fait tourner le backend sans Docker. Avec Docker, ajouter les photos depuis l'admin.
 
-## Paiements de test et devise
+## Paiements
 
-La boutique et les nouvelles commandes utilisent le XAF (montants entiers, sans conversion automatique des anciens prix). Mettre a jour les prix des produits dans l'admin avant d'activer les paiements.
-
-- Stripe Checkout est limite au mode test : configurer une cle `sk_test_...`, puis pointer le webhook Stripe vers `POST /store/payments/stripe/webhook` avec les evenements `checkout.session.completed` et `checkout.session.expired`. Une carte de test courante est `4242 4242 4242 4242`.
-- MTN MoMo utilise Collection RequestToPay et la verification de statut du sandbox. L'integration envoie le montant en XAF comme demande. La documentation du sandbox public MTN peut ne proposer que l'EUR : il faut un endpoint/compte sandbox qui accepte XAF; sinon le fournisseur rejettera le paiement. La devise n'est pas remplacee silencieusement.
+La boutique utilise le XAF. Le mode « Paiement simulé » marque la commande comme payée pour les besoins de démonstration ; aucun débit ni appel à un prestataire de paiement n'est effectué. « Paiement à la livraison » laisse le paiement en attente.
 - Les commandes historiques sans devise restent affichees en JPY. Les totaux analytiques ne comptabilisent que les ventes XAF.
 
 ## Fonctionnement
@@ -73,6 +66,6 @@ La boutique et les nouvelles commandes utilisent le XAF (montants entiers, sans 
 - Clients : inscription avec code par mail, connexion avec double authentification, panier, avis, commandes.
 - Newsletter : les adresses sont enregistrees en base apres consentement.
 - Livraison : nom du destinataire, telephone, code postal, prefecture, ville, adresse.
-- Paiement : a la livraison, konbini, virement, Stripe Checkout (test) ou MTN MoMo (sandbox).
+- Paiement : simulation ou paiement à la livraison.
 - Mails automatiques : verification, bienvenue, code de connexion, confirmation de commande, changement de statut, alerte admin.
 - Admin : routes protegees, photos de produits, statistiques et graphes.

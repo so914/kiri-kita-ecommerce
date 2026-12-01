@@ -8,7 +8,7 @@ import { useCart } from '../../context/CartContext';
 import { useI18n } from '../../context/I18nContext';
 import { placeOrder } from '../../services/shopService';
 
-const paymentMethods = ['COD', 'Konbini', 'BankTransfer', 'StripeTest', 'MTNMoMo'];
+const paymentMethods = ['Simulated', 'COD'];
 
 function Field({ id, label, className = '', ...props }) {
   return (
@@ -31,8 +31,7 @@ function CheckoutPage() {
     state: '',
     city: '',
     address: '',
-    paymentMethod: 'COD',
-    paymentPhone: '',
+    paymentMethod: 'Simulated',
   });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -54,13 +53,9 @@ function CheckoutPage() {
       setError(t('checkout.required'));
       return;
     }
-    if (form.paymentMethod === 'MTNMoMo' && !form.paymentPhone.trim()) {
-      setError(t('checkout.paymentPhoneRequired'));
-      return;
-    }
     try {
       setSubmitting(true);
-      const response = await placeOrder(token, {
+      await placeOrder(token, {
         items: items.map((item) => ({ product: item._id, quantity: item.quantity })),
         shippingAddress: {
           recipient: form.recipient,
@@ -71,20 +66,7 @@ function CheckoutPage() {
           address: form.address,
         },
         paymentMethod: form.paymentMethod,
-        ...(form.paymentMethod === 'MTNMoMo' ? { paymentPhone: form.paymentPhone } : {}),
       });
-      if (form.paymentMethod === 'StripeTest') {
-        const checkoutUrl = response?.data?.checkoutUrl;
-        if (!checkoutUrl) throw new Error(t('error.generic'));
-        window.location.assign(checkoutUrl);
-        return;
-      }
-      if (form.paymentMethod === 'MTNMoMo') {
-        const orderId = response?.data?.orderId;
-        if (!orderId) throw new Error(t('error.generic'));
-        navigate(`/paiement/retour?orderId=${encodeURIComponent(orderId)}&provider=momo`);
-        return;
-      }
       clear();
       navigate('/commandes', { state: { justOrdered: true } });
     } catch (err) {
@@ -133,23 +115,8 @@ function CheckoutPage() {
                 </label>
               ))}
             </div>
-            {form.paymentMethod === 'StripeTest' ? (
-              <p className="mt-3 text-sm text-muted">{t('checkout.stripeNote')}</p>
-            ) : form.paymentMethod === 'MTNMoMo' ? (
-              <div className="mt-3 space-y-3">
-                <Field
-                  id="paymentPhone"
-                  type="tel"
-                  autoComplete="tel"
-                  label={t('checkout.momoPhone')}
-                  placeholder="+242 06 000 0000"
-                  value={form.paymentPhone}
-                  onChange={handleChange}
-                />
-                <p className="text-sm text-muted">{t('checkout.momoNote')}</p>
-              </div>
-            ) : form.paymentMethod !== 'COD' ? (
-              <p className="mt-3 text-sm text-muted">{t('checkout.paymentNote')}</p>
+            {form.paymentMethod === 'Simulated' ? (
+              <p className="mt-3 text-sm text-muted">{t('checkout.simulatedNote')}</p>
             ) : null}
           </div>
 

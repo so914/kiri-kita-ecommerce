@@ -223,13 +223,7 @@ function CreateOrderPage({ onBack, onCreated }) {
               <label htmlFor="payment-method" className="mb-2 block text-sm font-medium text-ink">Payment method</label>
               <select id="payment-method" name="paymentMethod" value={form.paymentMethod} onChange={handleFieldChange} className="w-full border border-line bg-white px-4 py-3 text-sm text-ink outline-none transition focus:border-ink">
                 <option value="COD">COD</option>
-                <option value="UPI">UPI</option>
-                <option value="Card">Card</option>
-                <option value="MobileMoney">MobileMoney</option>
-                <option value="Konbini">Konbini</option>
-                <option value="BankTransfer">BankTransfer</option>
-                <option value="StripeTest">StripeTest</option>
-                <option value="MTNMoMo">MTNMoMo</option>
+                <option value="Simulated">Simulated</option>
               </select>
             </div>
             <div>

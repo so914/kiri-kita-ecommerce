@@ -9,12 +9,7 @@ const {
 }=require("../utils/mailer");
 const {fail}=require("../utils/respond");
 const {getProductPrice,withActivePromotion}=require("../utils/promotions");
-const {
-    CURRENCY,
-    PaymentError,
-    createStripeCheckout,
-    requestMomoPayment,
-}=require("../services/payment.service");
+const CURRENCY="XAF";
 
 async function ratingsByProduct(match){
     const rows=await Review.aggregate([
@@ -144,16 +139,13 @@ async function createOrder(req,res){
         const items=Array.isArray(req.body.items)?req.body.items:[];
         const address=req.body.shippingAddress||{};
         const paymentMethod=req.body.paymentMethod;
-        const onlinePayment=["StripeTest","MTNMoMo"].includes(paymentMethod);
+        const simulatedPayment=paymentMethod==="Simulated";
 
         if(items.length===0||items.length>50){
             return fail(res,400,"CART_EMPTY");
         }
-        if(!["COD","Konbini","BankTransfer","StripeTest","MTNMoMo"].includes(paymentMethod)){
+        if(!["COD","Simulated"].includes(paymentMethod)){
             return fail(res,400,"PAYMENT_INVALID");
-        }
-        if(paymentMethod==="MTNMoMo"&&!String(req.body.paymentPhone||"").trim()){
-            return fail(res,400,"PAYMENT_PHONE_INVALID");
         }
 
         const shippingAddress={
@@ -194,9 +186,9 @@ async function createOrder(req,res){
         }
 
         const totalAmount=lines.reduce((sum,line)=>sum+line.price*line.quantity,0);
-        if(onlinePayment&&(!Number.isSafeInteger(totalAmount)||totalAmount<1
+        if(simulatedPayment&&(!Number.isSafeInteger(totalAmount)||totalAmount<1
             ||lines.some((line)=>!Number.isSafeInteger(line.price)||line.price<1))){
-            throw new PaymentError("PAYMENT_AMOUNT_INVALID",400);
+            return fail(res,400,"PAYMENT_AMOUNT_INVALID");
         }
 
         for(const line of lines){
@@ -224,25 +216,8 @@ async function createOrder(req,res){
             currency:CURRENCY,
             shippingAddress,
             paymentMethod,
+            ...(simulatedPayment?{paymentStatus:"paid"}:{}),
         });
-
-        if(paymentMethod==="StripeTest"){
-            const checkoutUrl=await createStripeCheckout(order);
-            res.status(201).json({
-                success:true,
-                data:{orderId:String(order._id),paymentStatus:order.paymentStatus,checkoutUrl},
-            });
-            return;
-        }
-
-        if(paymentMethod==="MTNMoMo"){
-            const result=await requestMomoPayment(order,req.body.paymentPhone);
-            res.status(201).json({
-                success:true,
-                data:{orderId:String(order._id),paymentStatus:order.paymentStatus,paymentRequestPending:result.uncertain},
-            });
-            return;
-        }
 
         await order.populate("products.product");
         notify(sendOrderConfirmationMail(order,req.user));
@@ -251,7 +226,7 @@ async function createOrder(req,res){
         res.status(201).json({success:true,data:order});
     }
     catch(error){
-        if(order&&(error instanceof PaymentError||!order.paymentReference)){
+        if(order){
             try{
                 await Order.deleteOne({_id:order._id});
             }
@@ -261,9 +236,6 @@ async function createOrder(req,res){
         }
         for(const line of reserved){
             await Product.updateOne({_id:line.product._id},{$inc:{stock:line.quantity}});
-        }
-        if(error instanceof PaymentError){
-            return fail(res,error.status,error.code);
         }
         if(error.status){
             return fail(res,error.status,error.message,{product:error.product});
