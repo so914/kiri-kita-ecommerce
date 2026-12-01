@@ -95,7 +95,20 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   #v7.0.1
 
       - name: Builder l'image Docker du backend
-        run: docker build -t backend:latest ./backend
+        run: docker build -t "${{ vars.HARBOR_HOST }}/${{ vars.HARBOR_PROJECT }}/backend:latest" ./backend
 
       - name: Builder l'image Docker du frontend
-        run: docker build -t frontend:latest ./frontend
+        run: docker build -t "${{ vars.HARBOR_HOST }}/${{ vars.HARBOR_PROJECT }}/frontend:latest" ./frontend
+
+      - name: Connexion à Harbor
+        uses: docker/login-action@v2.2.0
+        with:
+          registry: ${{ vars.HARBOR_HOST }}
+          username: ${{ secrets.HARBOR_USERNAME }}
+          password: ${{ secrets.HARBOR_PASSWORD }}
+
+      - name: Pousser l'image Docker du backend sur Harbor
+        run: docker push "${{ vars.HARBOR_HOST }}/${{ vars.HARBOR_PROJECT }}/backend:latest"
+
+      - name: Pousser l'image Docker du frontend sur Harbor
+        run: docker push "${{ vars.HARBOR_HOST }}/${{ vars.HARBOR_PROJECT }}/frontend:latest"
