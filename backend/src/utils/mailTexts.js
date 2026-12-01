@@ -31,7 +31,7 @@ const texts={
         statusIntro:"Bonjour {name}, le statut de votre commande #{id} est maintenant :",
         statusButton:"Voir mes commandes",
         statuses:{pending:"En attente",confirmed:"Confirmée",shipped:"Expédiée",delivered:"Livrée",cancelled:"Annulée"},
-        payments:{COD:"Paiement à la livraison",Konbini:"Paiement en dépanneur (konbini)",BankTransfer:"Virement bancaire",MobileMoney:"Mobile Money",UPI:"UPI",Card:"Carte bancaire",StripeTest:"Carte bancaire (Stripe test)",MTNMoMo:"MTN Mobile Money"},
+        payments:{COD:"Paiement à la livraison",Simulated:"Paiement simulé"},
     },
     en:{
         locale:"en-US",
@@ -65,7 +65,7 @@ const texts={
         statusIntro:"Hello {name}, the status of your order #{id} is now:",
         statusButton:"View my orders",
         statuses:{pending:"Pending",confirmed:"Confirmed",shipped:"Shipped",delivered:"Delivered",cancelled:"Cancelled"},
-        payments:{COD:"Cash on delivery",Konbini:"Convenience store payment (konbini)",BankTransfer:"Bank transfer",MobileMoney:"Mobile Money",UPI:"UPI",Card:"Credit card",StripeTest:"Credit card (Stripe test)",MTNMoMo:"MTN Mobile Money"},
+        payments:{COD:"Cash on delivery",Simulated:"Simulated payment"},
     },
     ja:{
         locale:"ja-JP",
@@ -99,7 +99,7 @@ const texts={
         statusIntro:"{name} 様、ご注文 #{id} のステータスが次のとおり更新されました。",
         statusButton:"注文履歴を見る",
         statuses:{pending:"受付中",confirmed:"確認済み",shipped:"発送済み",delivered:"配達完了",cancelled:"キャンセル"},
-        payments:{COD:"代金引換",Konbini:"コンビニ払い",BankTransfer:"銀行振込",MobileMoney:"モバイルマネー",UPI:"UPI",Card:"クレジットカード",StripeTest:"クレジットカード（Stripeテスト）",MTNMoMo:"MTN Mobile Money"},
+        payments:{COD:"代金引換",Simulated:"シミュレーション決済"},
     },
     zh:{
         locale:"zh-CN",
@@ -133,7 +133,7 @@ const texts={
         statusIntro:"{name}，您好！您的订单 #{id} 状态已更新为：",
         statusButton:"查看我的订单",
         statuses:{pending:"待处理",confirmed:"已确认",shipped:"已发货",delivered:"已送达",cancelled:"已取消"},
-        payments:{COD:"货到付款",Konbini:"便利店支付",BankTransfer:"银行转账",MobileMoney:"移动支付",UPI:"UPI",Card:"银行卡",StripeTest:"银行卡（Stripe测试）",MTNMoMo:"MTN Mobile Money"},
+        payments:{COD:"货到付款",Simulated:"模拟付款"},
     },
 };
 
