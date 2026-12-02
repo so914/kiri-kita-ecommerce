@@ -9,8 +9,6 @@ on:
     branches:
       - main
   workflow_dispatch:
-    branches:
-      - main
 
 permissions:
   contents: read
@@ -19,29 +17,26 @@ jobs:
   lint:
     name: Vérification du code (frontend)
     runs-on: ubuntu-26.04
-     # définit le dossier frontend par défaut pour toutes les commandes "run"
     defaults:
       run:
         working-directory: ./frontend
 
-
     steps:
-      - name : Copier le code source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1        #v7
-        
-      - name: Installer et configuer Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1       #v7
+      - name: Copier le code source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7
+
+      - name: Installer et configurer Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 #v7
         with:
           node-version: '22'
           cache: 'npm'
-          cache-dependency-path: 'frontend/package-lock.json' # Indispensable car le lockfile n'est pas à la racine
+          cache-dependency-path: 'frontend/package-lock.json'
 
       - name: Installer les dépendances
         run: npm ci
 
       - name: Linter le code
         run: npm run lint
-
 
   test:
     name: Tests unitaires (backend)
@@ -51,15 +46,15 @@ jobs:
         working-directory: ./backend
 
     steps:
-      - name : Copier le code source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1        #v7.0.1
-        
-      - name: Installer et configuer Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1       #v7
+      - name: Copier le code source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
+
+      - name: Installer et configurer Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 #v7
         with:
           node-version: '22'
           cache: 'npm'
-          cache-dependency-path: 'backend/package-lock.json' # Indispensable car le lockfile n'est pas à la racine
+          cache-dependency-path: 'backend/package-lock.json'
 
       - name: Installer les dépendances
         run: npm ci
@@ -67,48 +62,62 @@ jobs:
       - name: Lancer les tests unitaires
         run: npm test
 
-
   scan-trivy:
     name: Scan de sécurité (Trivy)
     runs-on: ubuntu-26.04
 
     steps:
       - name: Copier le code source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1     # v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7
 
       - name: Lancer le scan de sécurité avec Trivy
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25       # v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 #v0.36.0
         with:
           scan-type: 'fs'
-          scan-ref: '.' # scanne la racine
+          scan-ref: '.'
           severity: 'HIGH,CRITICAL'
-          exit-code: '1' # Fait échouer le job si une faille HIGH ou CRITICAL est trouvée
-          ignore-unfixed: true # Optionnel : ignore les failles qui n'ont pas encore de correctif disponible
+          exit-code: '1'
+          ignore-unfixed: true
 
   build:
-    name: Build
+    name: Build & Push vers Harbor
     runs-on: ubuntu-26.04
     needs: [lint, test, scan-trivy]
+    if: github.event_name != 'pull_request'
 
     steps:
       - name: Récupération du code source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   #v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
 
-      - name: Builder l'image Docker du backend
-        run: docker build -t "${{ vars.HARBOR_HOST }}/${{ vars.HARBOR_PROJECT }}/backend:latest" ./backend
+      - name: Générer le tag court du commit
+        id: vars
+        run: echo "sha_short=${GITHUB_SHA::7}" >> $GITHUB_OUTPUT
 
-      - name: Builder l'image Docker du frontend
-        run: docker build -t "${{ vars.HARBOR_HOST }}/${{ vars.HARBOR_PROJECT }}/frontend:latest" ./frontend
+      - name: Connexion au VPN Tailscale
+        uses: tailscale/github-action@v2
+        with:
+          authkey: ${{ secrets.TAILSCALE_AUTHKEY }}
+
+      - name: Autoriser Harbor en HTTP sur le daemon Docker
+        run: |
+          echo '{"insecure-registries": ["${{ vars.HARBOR_HOST }}"]}' | sudo tee /etc/docker/daemon.json
+          sudo systemctl restart docker
 
       - name: Connexion à Harbor
-        uses: docker/login-action@v2.2.0
+        uses: docker/login-action@v3
         with:
           registry: ${{ vars.HARBOR_HOST }}
           username: ${{ secrets.HARBOR_USERNAME }}
           password: ${{ secrets.HARBOR_PASSWORD }}
 
+      - name: Builder l'image Docker du backend
+        run: docker build -t "${{ vars.HARBOR_HOST }}/${{ vars.HARBOR_PROJECT }}/backend:${{ steps.vars.outputs.sha_short }}" ./backend
+
+      - name: Builder l'image Docker du frontend
+        run: docker build -t "${{ vars.HARBOR_HOST }}/${{ vars.HARBOR_PROJECT }}/frontend:${{ steps.vars.outputs.sha_short }}" ./frontend
+
       - name: Pousser l'image Docker du backend sur Harbor
-        run: docker push "${{ vars.HARBOR_HOST }}/${{ vars.HARBOR_PROJECT }}/backend:latest"
+        run: docker push "${{ vars.HARBOR_HOST }}/${{ vars.HARBOR_PROJECT }}/backend:${{ steps.vars.outputs.sha_short }}"
 
       - name: Pousser l'image Docker du frontend sur Harbor
-        run: docker push "${{ vars.HARBOR_HOST }}/${{ vars.HARBOR_PROJECT }}/frontend:latest"
+        run: docker push "${{ vars.HARBOR_HOST }}/${{ vars.HARBOR_PROJECT }}/frontend:${{ steps.vars.outputs.sha_short }}"
