@@ -97,16 +97,11 @@ jobs:
         uses: tailscale/github-action@v2
         with:
           authkey: ${{ secrets.TAILSCALE_AUTHKEY }}
-          
+
       - name: Vérifier la connexion Tailscale vers Harbor (Port 80)
         run: curl -f -s -o /dev/null --connect-timeout 15 http://${{ vars.HARBOR_HOST }}/api/v2.0/ping
 
 
-      - name: Autoriser Harbor en HTTP sur le daemon Docker
-        run: |
-          echo '{"insecure-registries": ["${{ vars.HARBOR_HOST }}"]}' | sudo tee /etc/docker/daemon.json
-          sudo systemctl restart docker
-          sudo docker info | grep -A 3 "Insecure Registries"
 
       - name: Connexion à Harbor
         uses: docker/login-action@v3
