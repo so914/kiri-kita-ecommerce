@@ -4,8 +4,8 @@ const { sendOrderStatusMail, notify } = require("../utils/mailer");
 //creating order
 async function createOrder(req, res) {
     try {
-        //fetching details
-        const order = await Order.create({...req.body,currency:"XAF"});
+        const {user,products,totalAmount,shippingAddress,paymentMethod}=req.body||{};
+        const order = await Order.create({user,products,totalAmount,shippingAddress,paymentMethod,currency:"XAF"});
 
         res.status(201).json({
             success: true,
@@ -68,13 +68,15 @@ async function getOrderById(req, res) {
 
 async function updateOrder(req, res) {
     try {
-        const update = { ...req.body };
-
-        if (update.shippingAddress) {
-            for (const [key, value] of Object.entries(update.shippingAddress)) {
-                update[`shippingAddress.${key}`] = value;
+        const body=req.body||{};
+        const update={};
+        if(typeof body.status==="string") update.status=body.status;
+        if(typeof body.paymentStatus==="string") update.paymentStatus=body.paymentStatus;
+        if(body.shippingAddress&&typeof body.shippingAddress==="object"&&!Array.isArray(body.shippingAddress)){
+            const addressFields=["recipient","address","city","state","pincode","phone"];
+            for(const field of addressFields){
+                if(Object.hasOwn(body.shippingAddress,field)) update[`shippingAddress.${field}`]=body.shippingAddress[field];
             }
-            delete update.shippingAddress;
         }
 
         const previous = await Order.findById(req.params.id).select("status");

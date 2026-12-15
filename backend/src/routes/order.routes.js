@@ -1,5 +1,7 @@
 const express = require("express");
 const router = express.Router();
+const createRateLimit=require("../middleware/storeRateLimit");
+const rateLimit=createRateLimit();
 
 const {
     createOrder,
@@ -9,10 +11,10 @@ const {
     deleteOrder
 } = require("../controllers/orders.controller");
 
-router.post("/", createOrder);
-router.get("/", getOrders);
-router.get("/:id", getOrderById);
-router.put("/:id", updateOrder);
-router.delete("/:id", deleteOrder);
+router.post("/", rateLimit, createOrder);
+router.get("/", rateLimit, getOrders);
+router.get("/:id", rateLimit, getOrderById);
+router.put("/:id", rateLimit, updateOrder);
+router.delete("/:id", rateLimit, deleteOrder);
 
 module.exports = router;

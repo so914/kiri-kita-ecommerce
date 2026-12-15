@@ -782,6 +782,26 @@ const translations = {
   },
 };
 
+function matchTemplate(source, text) {
+  const parts = source.split(/\{\w+\}/g);
+  if (parts.length === 1) return source === text ? [] : null;
+  const captures = [];
+  let offset = 0;
+  for (let index = 0; index < parts.length - 1; index += 1) {
+    const literal = parts[index];
+    if (!text.startsWith(literal, offset)) return null;
+    offset += literal.length;
+    const nextLiteral = parts[index + 1];
+    const end = nextLiteral ? text.indexOf(nextLiteral, offset) : text.length;
+    if (end < offset) return null;
+    captures.push(text.slice(offset, end));
+    offset = end;
+  }
+  const finalPart = parts[parts.length - 1];
+  if (!text.startsWith(finalPart, offset) || offset + finalPart.length !== text.length) return null;
+  return captures;
+}
+
 export function translateAdmin(lang, text, variables = {}) {
   const normalized = text.trim();
   if (!normalized) return text;
@@ -800,13 +820,10 @@ export function translateAdmin(lang, text, variables = {}) {
       const names = [...source.matchAll(/\{(\w+)\}/g)].map((match) => match[1]);
       if (!names.length) continue;
 
-      const pattern = source
-        .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-        .replace(/\\\{\w+\\\}/g, '(.+?)');
-      const match = text.match(new RegExp(`^${pattern}$`));
-      if (match) {
+      const captures = matchTemplate(source, text);
+      if (captures) {
         template = source;
-        values = { ...variables, ...Object.fromEntries(names.map((name, index) => [name, match[index + 1]])) };
+        values = { ...variables, ...Object.fromEntries(names.map((name, index) => [name, captures[index]])) };
         break;
       }
     }

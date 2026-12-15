@@ -51,15 +51,16 @@ async function getAdminHomepageSettings(req,res){
 }
 
 async function updateHomepageSettings(req,res){
-    const heroProductId=String(req.body?.heroProductId||"");
-    const featuredProductIds=Array.isArray(req.body?.featuredProductIds)
-        ?req.body.featuredProductIds.map(String)
+    const heroProductId=typeof req.body?.heroProductId==="string"?req.body.heroProductId:"";
+    const rawFeaturedProductIds=req.body?.featuredProductIds;
+    const featuredProductIds=Array.isArray(rawFeaturedProductIds)
+        ?rawFeaturedProductIds
         :[];
 
     if(!mongoose.isValidObjectId(heroProductId)){
         return fail(res,400,"STOREFRONT_HERO_REQUIRED");
     }
-    if(featuredProductIds.length!==4||featuredProductIds.some((id)=>!mongoose.isValidObjectId(id))){
+    if(featuredProductIds.length!==4||featuredProductIds.some((id)=>typeof id!=="string"||!mongoose.isValidObjectId(id))){
         return fail(res,400,"STOREFRONT_FEATURED_COUNT");
     }
     if(new Set(featuredProductIds).size!==4){

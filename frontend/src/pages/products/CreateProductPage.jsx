@@ -32,6 +32,11 @@ function CreateProductPage({ onBack, onCreated }) {
 
   const handleFiles = (event) => {
     const picked = Array.from(event.target.files);
+    if (picked.some((file) => !['image/jpeg', 'image/png', 'image/webp'].includes(file.type))) {
+      setError('Only JPG, PNG or WebP images are allowed');
+      event.target.value = '';
+      return;
+    }
     if (picked.length > 5) {
       setError('A product can have 5 images at most');
       event.target.value = '';

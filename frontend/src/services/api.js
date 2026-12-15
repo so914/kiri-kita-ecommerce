@@ -33,7 +33,13 @@ export async function request(path, options = {}) {
 }
 
 export function imageUrl(path) {
-  return path ? `${apiBase}${path}` : '';
+  if (typeof path !== 'string' || path.length > 64 || !/^\/uploads\/[a-f0-9-]+\.(jpg|png|webp)$/.test(path)) return '';
+  try {
+    const url = new URL(`${apiBase}${path}`, window.location.origin);
+    return ['http:', 'https:'].includes(url.protocol) ? url.href : '';
+  } catch {
+    return '';
+  }
 }
 
 export { API_BASE_URL };

@@ -3,8 +3,8 @@ const User=require("../model/user.model");
 //creating user
 async function createUser(req,res) {
     try{
-        //fetching details
-        const user=await User.create(req.body);
+        const {name,email,phone,age,language}=req.body||{};
+        const user=await User.create({name,email,phone,age,language});
         res.status(201).json({
             success:true,
             data:user,
@@ -61,8 +61,11 @@ async function getUserById(req,res){
 
 async function updateUser(req,res) {
     try{
-        const user= await User.findByIdAndUpdate(req.params.id,req.body,{
-            // new:true,
+        const allowedFields=["name","email","phone","age","language"];
+        const update=Object.fromEntries(allowedFields
+            .filter((field)=>Object.hasOwn(req.body||{},field))
+            .map((field)=>[field,req.body[field]]));
+        const user= await User.findByIdAndUpdate(req.params.id,update,{
             returnDocument: "after",
             runValidators:true,
         });

@@ -51,7 +51,14 @@ function EditProduct({ product, onCancel, onUpdated }) {
   };
 
   const handleFiles = (event) => {
-    setFiles(Array.from(event.target.files));
+    const picked = Array.from(event.target.files);
+    if (picked.some((file) => !['image/jpeg', 'image/png', 'image/webp'].includes(file.type))) {
+      setError('Only JPG, PNG or WebP images are allowed');
+      event.target.value = '';
+      return;
+    }
+    setError('');
+    setFiles(picked);
   };
 
   const handleSubmit = async (event) => {

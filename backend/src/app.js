@@ -9,6 +9,8 @@ const storefrontSettingsRoutes=require("./routes/storefrontSettings.routes");
 const statsRoutes=require("./routes/stats.routes");
 const {uploadsDir}=require("./utils/files");
 const {requireAdmin}=require("./middleware/auth");
+const createRateLimit=require("./middleware/storeRateLimit");
+const adminRateLimit=createRateLimit(300);
 
 const app=express();
 
@@ -29,18 +31,18 @@ app.get("/",(req,res)=>{
     });
 });
 
-app.use("/users",requireAdmin,userRoutes);
+app.use("/users",adminRateLimit,requireAdmin,userRoutes);
 
-app.use("/products",requireAdmin,prodRoutes);
+app.use("/products",adminRateLimit,requireAdmin,prodRoutes);
 
-app.use("/orders",requireAdmin,ordRoutes);
+app.use("/orders",adminRateLimit,requireAdmin,ordRoutes);
 
 app.use("/auth",authRoutes);
 
 app.use("/store",storeRoutes);
 app.use("/storefront-settings",storefrontSettingsRoutes);
 
-app.use("/stats",requireAdmin,statsRoutes);
+app.use("/stats",adminRateLimit,requireAdmin,statsRoutes);
 
 app.use((error,req,res,next)=>{
     let message=error.message;
