@@ -1,0 +1,66 @@
+# Nom du workflow affiché dans GitHub Actions
+name: Vérification PR
+
+# Déclencheur : uniquement lorsqu'une Pull Request vise la branche main
+on:
+  pull_request:
+    branches:
+      - main # Cible uniquement les PR vers la branche principale
+
+# Annule automatiquement une vérification en cours si tu pousses un nouveau commit sur la même PR
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Permission minimale : lecture seule du code
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    # Nom exact à sélectionner dans les règles de protection de ta branche main
+    name: Validation (PR)
+    runs-on: ubuntu-26.04
+    steps:
+      # Récupère le code source de la Pull Request
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # Installe Node.js 22 et met en cache les dépendances npm
+      - name: Installer Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            backend/package-lock.json
+
+      # Installe et vérifie le code du frontend
+      - name: Installer et linter le frontend
+        run: |
+          npm ci --prefix frontend
+          npm run lint --prefix frontend
+
+      # Installe et teste le code du backend
+      - name: Installer et tester le backend
+        run: |
+          npm ci --prefix backend
+          npm test --prefix backend
+
+      # Scanne le code source (failles, secrets exposés, mauvaises configurations)
+      - name: Scanner la sécurité du code
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs # Analyse les fichiers du projet
+          scan-ref: . # Scanne tout le dossier
+          scanners: vuln,secret,misconfig # Cherche failles, secrets et erreurs de config
+          severity: HIGH,CRITICAL # Bloque uniquement sur les problèmes graves
+          exit-code: '1' # Fait échouer la PR si un problème est détecté
+          ignore-unfixed: true # Ignore les failles sans correctif officiel
+
+      # Vérifie que les Dockerfiles n'ont pas d'erreur de syntaxe (sans compiler l'image)
+      - name: Vérifier les Dockerfiles
+        run: |
+          docker buildx build --check -f backend/Dockerfile backend
+          docker buildx build --check -f frontend/Dockerfile frontend

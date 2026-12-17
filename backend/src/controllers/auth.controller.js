@@ -45,6 +45,12 @@ function cleanEmail(value){
     return String(value||"").trim().toLowerCase();
 }
 
+function isValidEmail(email){
+    const at=email.indexOf("@");
+    return email.length<=254&&at>0&&at===email.lastIndexOf("@")&&at<email.length-3
+        &&email.indexOf(".",at+2)>at+1&&email[email.length-1]!==".";
+}
+
 async function issueEmailCode(user){
     const c=newCode();
     user.emailCode=c.hash;
@@ -81,7 +87,7 @@ async function register(req,res){
         if(!name||!email||!password){
             return fail(res,400,"REQUIRED_FIELDS");
         }
-        if(!/^\S+@\S+\.\S+$/.test(email)){
+        if(!isValidEmail(email)||email!==email.trim()||email.includes(" ")||email.includes("\t")||email.includes("\n")||email.includes("\r")){
             return fail(res,400,"INVALID_EMAIL");
         }
         if(password.length<8){

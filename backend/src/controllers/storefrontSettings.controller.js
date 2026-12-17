@@ -51,15 +51,16 @@ async function getAdminHomepageSettings(req,res){
 }
 
 async function updateHomepageSettings(req,res){
-    const heroProductId=String(req.body?.heroProductId||"");
-    const featuredProductIds=Array.isArray(req.body?.featuredProductIds)
-        ?req.body.featuredProductIds.map(String)
+    const heroProductId=typeof req.body?.heroProductId==="string"?req.body.heroProductId:"";
+    const rawFeaturedProductIds=req.body?.featuredProductIds;
+    const featuredProductIds=Array.isArray(rawFeaturedProductIds)
+        ?rawFeaturedProductIds
         :[];
 
     if(!mongoose.isValidObjectId(heroProductId)){
         return fail(res,400,"STOREFRONT_HERO_REQUIRED");
     }
-    if(featuredProductIds.length!==4||featuredProductIds.some((id)=>!mongoose.isValidObjectId(id))){
+    if(featuredProductIds.length!==4||featuredProductIds.some((id)=>typeof id!=="string"||!mongoose.isValidObjectId(id))){
         return fail(res,400,"STOREFRONT_FEATURED_COUNT");
     }
     if(new Set(featuredProductIds).size!==4){
@@ -78,11 +79,17 @@ async function updateHomepageSettings(req,res){
             return fail(res,400,"STOREFRONT_PRODUCTS_INVALID");
         }
 
-        const settings=await StorefrontSettings.findOneAndUpdate(
-            {key:"homepage"},
-            {heroProduct:heroProductId,featuredProducts:featuredProductIds},
-            {new:true,upsert:true,runValidators:true,setDefaultsOnInsert:true}
-        ).lean();
+        const productIdsByString=new Map(products.map((product)=>[String(product._id),product._id]));
+        const heroProduct=productIdsByString.get(heroProductId);
+        const featuredProducts=featuredProductIds.map((id)=>productIdsByString.get(id));
+
+        let settings=await StorefrontSettings.findOne({key:"homepage"});
+        if(!settings){
+            settings=new StorefrontSettings({key:"homepage"});
+        }
+        settings.heroProduct=heroProduct;
+        settings.featuredProducts=featuredProducts;
+        await settings.save();
 
         res.status(200).json({
             success:true,

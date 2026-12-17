@@ -31,18 +31,15 @@ FROM gcr.io/distroless/nodejs22-debian13:debug-nonroot AS distroless-base
 # ==========================================
 FROM debian:trixie-slim AS maj
 
+WORKDIR /patch
+
 RUN apt-get update && apt-get install -y --no-install-recommends \
         binutils \
         ca-certificates \
         curl \
-    && rm -rf /var/lib/apt/lists/*
-
-WORKDIR /patch
-
-# Téléchargement des versions corrigées des packages
-RUN apt-get update && apt-get download \
-        libssl3t64=3.5.7-1~deb13u3 \
-        libc6=2.41-12+deb13u5 \
+    && apt-get download \
+        libssl3t64 \
+        libc6 \
     && mkdir -p /target \
     && for deb in *.deb; do dpkg-deb -x "$deb" /target; done \
     && rm -rf /var/lib/apt/lists/*

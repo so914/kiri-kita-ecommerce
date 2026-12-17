@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import AlertMessage from '../../components/AlertMessage';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import { createProduct } from '../../services/productService';
@@ -20,7 +20,6 @@ const initialState = {
 function CreateProductPage({ onBack, onCreated }) {
   const [form, setForm] = useState(initialState);
   const [files, setFiles] = useState([]);
-  const previews = useMemo(() => files.map((file) => URL.createObjectURL(file)), [files]);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState('');
   const [error, setError] = useState('');
@@ -32,6 +31,11 @@ function CreateProductPage({ onBack, onCreated }) {
 
   const handleFiles = (event) => {
     const picked = Array.from(event.target.files);
+    if (picked.some((file) => !['image/jpeg', 'image/png', 'image/webp'].includes(file.type))) {
+      setError('Only JPG, PNG or WebP images are allowed');
+      event.target.value = '';
+      return;
+    }
     if (picked.length > 5) {
       setError('A product can have 5 images at most');
       event.target.value = '';
@@ -153,10 +157,10 @@ function CreateProductPage({ onBack, onCreated }) {
         <div>
           <label htmlFor="product-images" className="mb-2 block text-sm font-medium text-ink">Images (5 maximum, JPG, PNG or WebP, 5 MB each)</label>
           <input id="product-images" type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={handleFiles} className="w-full border border-line bg-white px-4 py-3 text-sm text-muted" />
-          {previews.length > 0 ? (
-            <div className="mt-3 flex flex-wrap gap-3">
-              {previews.map((preview) => <img key={preview} src={preview} alt="" className="h-20 w-20 border border-line object-cover" />)}
-            </div>
+          {files.length > 0 ? (
+            <ul className="mt-3 space-y-1 text-sm text-muted">
+              {files.map((file) => <li key={`${file.name}-${file.lastModified}`}>{file.name}</li>)}
+            </ul>
           ) : null}
         </div>
         <button type="submit" disabled={loading} className="inline-flex items-center bg-ink px-5 py-3 text-sm font-semibold text-white transition hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-70">
