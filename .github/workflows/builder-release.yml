@@ -30,6 +30,7 @@ jobs:
     if: github.actor != 'github-actions[bot]'
     outputs:
       services: ${{ steps.changes.outputs.services }} # Transmet la liste aux jobs suivants
+      has_manifests: ${{ steps.changes.outputs.has_manifests }}
     steps:
       # Télécharge l'historique Git complet pour comparer l'ancien et le nouveau commit
       - name: Checkout complet
@@ -46,17 +47,21 @@ jobs:
           backend=false
           frontend=false
 
-          # Si c'est le tout premier push de la branche, on build tout
-          if [ -z "$BEFORE_SHA" ] || [[ "$BEFORE_SHA" =~ ^0+$ ]]; then
+          # En cas de premier push ou d'historique incomplet, on build tout.
+          if [ -z "$BEFORE_SHA" ] \
+            || [[ "$BEFORE_SHA" =~ ^0+$ ]] \
+            || ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
             backend=true
             frontend=true
           else
             # Liste les fichiers modifiés entre l'ancien et le nouveau commit
             changed_files=$(git diff --name-only "$BEFORE_SHA" "$GITHUB_SHA")
+            echo "Fichiers modifiés :"
+            printf '%s\n' "$changed_files"
             grep -qE '^(backend/|package-lock.json$)' <<< "$changed_files" && backend=true || true
             grep -qE '^frontend/' <<< "$changed_files" && frontend=true || true
-            # Si le workflow lui-même change, on rebuild les deux par précaution
-            if grep -qE '^\.github/workflows/build-release\.yml$' <<< "$changed_files"; then
+            # Tout changement de workflow peut affecter les deux images.
+            if grep -qE '^\.github/workflows/.*\.ya?ml$' <<< "$changed_files"; then
               backend=true
               frontend=true
             fi
@@ -66,7 +71,16 @@ jobs:
           services=()
           [ "$backend" = true ] && services+=("\"backend\"")
           [ "$frontend" = true ] && services+=("\"frontend\"")
-          echo "services=[$(IFS=,; echo "${services[*]}")]" >> "$GITHUB_OUTPUT"
+          services_json="[$(IFS=,; echo "${services[*]}")]"
+          echo "Services à construire : $services_json"
+          echo "services=$services_json" >> "$GITHUB_OUTPUT"
+
+          if [ -d k8s ] && find k8s -type f \( -name '*.yaml' -o -name '*.yml' \) -print -quit | grep -q .; then
+            echo "has_manifests=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_manifests=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Aucun manifeste YAML trouvé dans k8s/ ; les images seront publiées sans mise à jour de manifeste."
+          fi
 
   # =========================================================================
   # ÉTAPE 2 : Construire, scanner et envoyer l'image sur Harbor via Tailscale
@@ -155,7 +169,7 @@ jobs:
     name: Mettre à jour les tags K3s dans Git
     runs-on: ubuntu-26.04
     needs: [detect-changes, build-scan-push] # Attend que les images soient sur Harbor
-    if: needs.detect-changes.outputs.services != '[]'
+    if: needs.detect-changes.outputs.services != '[]' && needs.detect-changes.outputs.has_manifests == 'true'
     permissions:
       contents: write # Autorise ce job précis à modifier les fichiers du dépôt
     steps:
@@ -177,16 +191,23 @@ jobs:
           services = json.loads(os.environ["SERVICES"])
           harbor_root = re.escape(os.environ["HARBOR_ROOT"])
           image_tag = os.environ["IMAGE_TAG"]
+          updated_services = set()
 
           for yaml_file in Path("k8s").rglob("*.y*ml"):
               content = yaml_file.read_text()
               new_content = content
               for service in services:
                   pattern = rf"({harbor_root}/{re.escape(service)}:)[^\s\"']+"
+                  if re.search(pattern, content):
+                      updated_services.add(service)
                   new_content = re.sub(pattern, rf"\g<1>{image_tag}", new_content)
               if new_content != content:
                   yaml_file.write_text(new_content)
                   print(f"Mis à jour : {yaml_file}")
+
+          missing_services = set(services) - updated_services
+          if missing_services:
+              raise SystemExit(f"Images absentes des manifestes k8s/: {', '.join(sorted(missing_services))}")
           PY
 
       # Enregistre la modification dans Git avec [skip ci] pour ne rien relancer
@@ -195,7 +216,7 @@ jobs:
           IMAGE_TAG: ${{ github.sha }}
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@https://github.com"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add k8s/
           if git diff --cached --quiet; then
             echo "Aucun manifeste K3s à mettre à jour."
