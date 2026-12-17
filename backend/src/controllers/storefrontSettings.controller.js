@@ -79,11 +79,17 @@ async function updateHomepageSettings(req,res){
             return fail(res,400,"STOREFRONT_PRODUCTS_INVALID");
         }
 
-        const settings=await StorefrontSettings.findOneAndUpdate(
-            {key:"homepage"},
-            {heroProduct:heroProductId,featuredProducts:featuredProductIds},
-            {new:true,upsert:true,runValidators:true,setDefaultsOnInsert:true}
-        ).lean();
+        const productIdsByString=new Map(products.map((product)=>[String(product._id),product._id]));
+        const heroProduct=productIdsByString.get(heroProductId);
+        const featuredProducts=featuredProductIds.map((id)=>productIdsByString.get(id));
+
+        let settings=await StorefrontSettings.findOne({key:"homepage"});
+        if(!settings){
+            settings=new StorefrontSettings({key:"homepage"});
+        }
+        settings.heroProduct=heroProduct;
+        settings.featuredProducts=featuredProducts;
+        await settings.save();
 
         res.status(200).json({
             success:true,

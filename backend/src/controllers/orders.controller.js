@@ -68,39 +68,51 @@ async function getOrderById(req, res) {
 
 async function updateOrder(req, res) {
     try {
-        const body=req.body||{};
-        const update={};
-        if(typeof body.status==="string") update.status=body.status;
-        if(typeof body.paymentStatus==="string") update.paymentStatus=body.paymentStatus;
-        if(body.shippingAddress&&typeof body.shippingAddress==="object"&&!Array.isArray(body.shippingAddress)){
-            const addressFields=["recipient","address","city","state","pincode","phone"];
-            for(const field of addressFields){
-                if(Object.hasOwn(body.shippingAddress,field)) update[`shippingAddress.${field}`]=body.shippingAddress[field];
+        const body=req.body;
+        if(!body||typeof body!=="object"||Array.isArray(body)){
+            return res.status(400).json({success:false,message:"Invalid order update"});
+        }
+
+        const order=await Order.findById(req.params.id);
+        if(!order){
+            return res.status(404).json({success:false,message:"order not found"});
+        }
+        const previousStatus=order.status;
+
+        if(Object.hasOwn(body,"status")){
+            const statuses=["pending","confirmed","shipped","delivered","cancelled"];
+            if(typeof body.status!=="string"||!statuses.includes(body.status)){
+                return res.status(400).json({success:false,message:"Invalid order status"});
+            }
+            order.status=body.status;
+        }
+        if(Object.hasOwn(body,"paymentStatus")){
+            const paymentStatuses=["pending","paid","failed"];
+            if(typeof body.paymentStatus!=="string"||!paymentStatuses.includes(body.paymentStatus)){
+                return res.status(400).json({success:false,message:"Invalid payment status"});
+            }
+            order.paymentStatus=body.paymentStatus;
+        }
+        if(body.shippingAddress!==undefined){
+            if(!body.shippingAddress||typeof body.shippingAddress!=="object"||Array.isArray(body.shippingAddress)){
+                return res.status(400).json({success:false,message:"Invalid shipping address"});
+            }
+            const addressLimits={recipient:120,address:500,city:120,state:120,pincode:30,phone:40};
+            for(const [field,maxLength] of Object.entries(addressLimits)){
+                if(!Object.hasOwn(body.shippingAddress,field)) continue;
+                const value=body.shippingAddress[field];
+                if(typeof value!=="string"||value.length>maxLength){
+                    return res.status(400).json({success:false,message:"Invalid shipping address"});
+                }
+                order.set(`shippingAddress.${field}`,value.trim());
             }
         }
 
-        const previous = await Order.findById(req.params.id).select("status");
+        await order.save();
+        await order.populate("user");
+        await order.populate("products.product");
 
-        const order = await Order.findByIdAndUpdate(
-            req.params.id,
-            update,
-            {
-                //new: true,
-                returnDocument: "after",
-                runValidators: true,
-            }
-        )
-            .populate("user")
-            .populate("products.product");
-
-        if (!order) {
-            return res.status(404).json({
-                success: false,
-                message: "order not found",
-            });
-        }
-
-        if (previous && previous.status !== order.status && order.user && order.user.email) {
+        if (previousStatus !== order.status && order.user && order.user.email) {
             notify(sendOrderStatusMail(order, order.user));
         }
 

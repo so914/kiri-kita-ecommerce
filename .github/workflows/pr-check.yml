@@ -6,9 +6,6 @@ on:
   pull_request:
     branches:
       - main # Cible uniquement les PR vers la branche principale
-    paths-ignore: # Ne lance pas les tests si seuls des fichiers non-applicatifs changent
-      - 'k8s/**' # Ignore les manifestes Kubernetes
-      - '**.md' # Ignore la documentation Markdown
 
 # Annule automatiquement une vérification en cours si tu pousses un nouveau commit sur la même PR
 concurrency:
