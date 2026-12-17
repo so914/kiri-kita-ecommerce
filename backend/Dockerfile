@@ -41,8 +41,8 @@ WORKDIR /patch
 
 # Téléchargement des versions corrigées des packages
 RUN apt-get update && apt-get download \
-        libssl3t64=3.5.7-1~deb13u3 \
-        libc6=2.41-12+deb13u5 \
+        libssl3t64 \
+        libc6 \
     && mkdir -p /target \
     && for deb in *.deb; do dpkg-deb -x "$deb" /target; done \
     && rm -rf /var/lib/apt/lists/*

@@ -1,9 +1,7 @@
 services:
   frontend:
-    build:
-      context: ./frontend
-      args:
-        VITE_API_BASE_URL: "https://kirikita.blokqr.com"
+    image: ${HARBOR_HOST:?Set HARBOR_HOST}/${HARBOR_PROJECT:?Set HARBOR_PROJECT}/frontend:latest
+    pull_policy: always
     restart: unless-stopped
     networks:
       - app
@@ -12,7 +10,8 @@ services:
       - backend
 
   backend:
-    build: ./backend
+    image: ${HARBOR_HOST:?Set HARBOR_HOST}/${HARBOR_PROJECT:?Set HARBOR_PROJECT}/backend:latest
+    pull_policy: always
     restart: unless-stopped
     expose:
       - "5000"
