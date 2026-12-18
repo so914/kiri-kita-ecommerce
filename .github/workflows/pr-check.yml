@@ -29,7 +29,7 @@ jobs:
     name: Vérifier le flux (Preprod -> Prod)
     runs-on: ubuntu-26.04
     # Ne s'exécute que si la branche de destination est main
-    if: github.base_ref == 'main'
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'main' }}
     steps:
       - name: Vérifier la branche source
         env:

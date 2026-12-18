@@ -15,7 +15,7 @@ test("mailer builds localized verification email and escapes user supplied value
         assert.match(sent[0].subject,/confirmez/i);
         assert.match(sent[0].html,/&lt;script&gt;Sam&lt;\/script&gt;/);
         assert.match(sent[0].html,/123456/);
-        assert.doesNotMatch(sent[0].html,/<script>/);
+        assert.doesNotMatch(sent[0].html,/<script\b/i);
     }finally{
         nodemailer.createTransport=originalTransport;
         delete require.cache[require.resolve("../src/utils/mailer")];
