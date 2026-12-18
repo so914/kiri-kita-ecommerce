@@ -60,6 +60,10 @@ function UserDetails({ userId, onBack }) {
               <p className="mt-1 font-semibold text-ink">{user.age ?? '—'}</p>
             </div>
             <div>
+              <p className="text-muted">Role</p>
+              <p className="mt-1 font-semibold text-ink">{user.role || (user.isAdmin ? 'admin' : 'client')}</p>
+            </div>
+            <div>
               <p className="text-muted">Created</p>
               <p className="mt-1 font-semibold text-ink">{user.createdAt ? new Date(user.createdAt).toLocaleString(lang) : '—'}</p>
             </div>

@@ -1,5 +1,6 @@
 const Order = require("../model/orders.model");
 const { sendOrderStatusMail, notify } = require("../utils/mailer");
+const {roleOf}=require("../utils/admin");
 
 //creating order
 async function createOrder(req, res) {
@@ -78,6 +79,19 @@ async function updateOrder(req, res) {
             return res.status(404).json({success:false,message:"order not found"});
         }
         const previousStatus=order.status;
+
+        if(roleOf(req.user)==="agent"){
+            const allowedNext={
+                pending:["confirmed","cancelled"],
+                confirmed:["shipped","cancelled"],
+                shipped:["delivered"],
+                delivered:[],
+                cancelled:[],
+            };
+            if(Object.keys(body).length!==1||!Object.hasOwn(body,"status")||!allowedNext[previousStatus]?.includes(body.status)){
+                return res.status(403).json({success:false,code:"ROLE_FORBIDDEN",message:"Agents can only move orders to the next fulfillment status"});
+            }
+        }
 
         if(Object.hasOwn(body,"status")){
             const statuses=["pending","confirmed","shipped","delivered","cancelled"];

@@ -57,6 +57,55 @@ cd backend
 npm install
 ```
 
+## Tests
+
+Run the backend test suite from this directory:
+
+```bash
+npm test
+```
+
+The tests use Node's built-in `node:test` runner and are grouped by what they
+check:
+
+- `test/unit.test.js` checks small, isolated rules: promotion pricing, product
+  validation, language selection, API error formatting, admin identification,
+  and aggregation pipeline contents.
+- `test/functional.test.js` checks controller behavior using fake database
+  methods. It verifies inputs, the newsletter upsert, review upsert, and order
+  validation without needing MongoDB or sending email.
+- `test/integration.test.js` sends request-shaped streams through the real
+  Express application. It covers health/CORS behavior, newsletter validation,
+  and authentication middleware. It does not open a network port or connect to
+  MongoDB.
+- `test/auth-flow.test.js` runs registration, email verification, password
+  login, and two-factor verification against an in-memory user stub. It checks
+  the email codes, failed-code handling, and returned access token.
+- `test/mailer.test.js` captures generated mail instead of sending it and
+  checks localization and HTML escaping.
+- `test/uploads.test.js` sends multipart requests through the real Multer
+  middleware and checks accepted image/video formats and the image count limit.
+- `test/mongo.integration.test.js` performs real product and subscriber
+  persistence checks when `MONGODB_TEST_URL` points to a database whose name
+  contains `test`. It is skipped otherwise, and removes the test records after
+  running.
+- `test/promotions.test.js` contains the existing promotion and Mongoose
+  validation checks.
+
+Each test follows the Arrange–Act–Assert pattern: prepare the inputs and any
+database stub, call the function or app route, then assert on its status,
+response, or database arguments. Database methods are restored after each stub
+so tests do not affect one another. To add a case, test one expected behavior
+and one relevant edge case, then run `npm test`.
+
+The MongoDB test is the only test that needs a service. Run it with an
+isolated test database by setting `MONGODB_TEST_URL` before `npm test`, for
+example `MONGODB_TEST_URL=mongodb://127.0.0.1:27017/kirikita_test npm test`.
+The suite never reads the application's `.env` connection string. Email
+generation, upload middleware, and the complete authentication flow are tested
+with test doubles, so they do not send real email or require production
+credentials.
+
 ## Environment Variables
 
 Create a .env file in the backend directory with the following variables:
@@ -129,6 +178,35 @@ Promotions are active from their start time up to, but not including, their end 
 The orders collection links to users and products through MongoDB ObjectId references. The order controller uses Mongoose populate on the user field and the products.product field so the API can return richer order payloads.
 
 ## API Endpoints
+
+### Roles and permissions
+
+Each account stores one role: `admin`, `agent`, or `client`. Public
+registration always creates a `client`; an administrator assigns staff roles
+from the user management screen. Role checks run on the API for every request,
+so hiding a page in the frontend is not the security boundary.
+
+| Capability | Admin | Agent | Client |
+| --- | --- | --- | --- |
+| Manage users and assign roles | Yes | No | No |
+| Create, edit, delete products | Yes | No | No |
+| Read admin product catalog | Yes | Yes | No |
+| Read and update all orders | Yes | Yes | No |
+| Create or delete admin orders | Yes | No | No |
+| Update fulfillment status | Yes | Yes, in sequence | No |
+| Statistics and storefront settings | Yes | No | No |
+| Public shop, own orders and reviews | Yes | Yes | Yes |
+
+Agents can change only fulfillment status, following
+`pending -> confirmed -> shipped -> delivered` (cancellation is allowed from
+pending or confirmed). Administrators can make other order edits.
+
+For the initial rollout, the configured `ADMIN_EMAIL` (falling back to
+`MAIL_USER`) remains an administrator while existing accounts are migrated.
+Other existing staff accounts must be assigned a role once, for example with
+MongoDB: `db.users.updateMany({email: {$in: ["admin2@example.com"]}}, {$set: {role: "admin"}})`.
+After migration, additional administrators and agents can be managed in the
+Users screen. A regular self-registration cannot choose its own role.
 
 ### Users
 

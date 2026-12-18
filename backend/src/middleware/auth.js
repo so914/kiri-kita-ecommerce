@@ -1,7 +1,7 @@
 const jwt=require("jsonwebtoken");
 const User=require("../model/user.model");
 const {fail}=require("../utils/respond");
-const {isAdmin}=require("../utils/admin");
+const {roleOf}=require("../utils/admin");
 
 async function requireAuth(req,res,next){
     const header=req.headers.authorization||"";
@@ -20,6 +20,10 @@ async function requireAuth(req,res,next){
         if(!user||!user.isVerified){
             return fail(res,401,"SESSION_INVALID");
         }
+        if(roleOf(user)==="admin"&&user.role!=="admin"){
+            user.role="admin";
+            await user.save();
+        }
         req.user=user;
         next();
     }
@@ -28,12 +32,20 @@ async function requireAuth(req,res,next){
     }
 }
 
-function adminOnly(req,res,next){
-    if(!isAdmin(req.user)){
-        return fail(res,403,"FORBIDDEN");
-    }
-    next();
+function allowRoles(...roles){
+    return function roleAuthorization(req,res,next){
+        if(!roles.includes(roleOf(req.user))){
+            return fail(res,403,"ROLE_FORBIDDEN");
+        }
+        next();
+    };
+}
+
+function requireRoles(...roles){
+    return [requireAuth,allowRoles(...roles)];
 }
 
 module.exports=requireAuth;
-module.exports.requireAdmin=[requireAuth,adminOnly];
+module.exports.allowRoles=allowRoles;
+module.exports.requireRoles=requireRoles;
+module.exports.requireAdmin=requireRoles("admin");

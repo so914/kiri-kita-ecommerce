@@ -57,7 +57,7 @@ function ShopLayout() {
           <nav className="hidden items-center gap-6 lg:flex">
             <NavLink to="/" end className={linkClass}>{t('nav.shop')}</NavLink>
             {user ? <NavLink to="/commandes" className={linkClass}>{t('nav.orders')}</NavLink> : null}
-            {user?.isAdmin ? <NavLink to="/admin" className={linkClass}>{t('nav.admin')}</NavLink> : null}
+            {user && (user.role === 'admin' || user.role === 'agent' || user.isAdmin) ? <NavLink to="/admin" className={linkClass}>{t('nav.admin')}</NavLink> : null}
           </nav>
 
           <form onSubmit={handleSearch} className="relative hidden flex-1 md:block">
@@ -127,7 +127,7 @@ function ShopLayout() {
             <div className="flex flex-col gap-3" onClick={() => setOpen(false)}>
               <NavLink to="/" end className={linkClass}>{t('nav.shop')}</NavLink>
               {user ? <NavLink to="/commandes" className={linkClass}>{t('nav.orders')}</NavLink> : null}
-              {user?.isAdmin ? <NavLink to="/admin" className={linkClass}>{t('nav.admin')}</NavLink> : null}
+              {user && (user.role === 'admin' || user.role === 'agent' || user.isAdmin) ? <NavLink to="/admin" className={linkClass}>{t('nav.admin')}</NavLink> : null}
               {!user ? <NavLink to="/inscription" className={linkClass}>{t('nav.register')}</NavLink> : null}
             </div>
           </div>

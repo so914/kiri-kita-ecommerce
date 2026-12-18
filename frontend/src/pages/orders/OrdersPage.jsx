@@ -6,8 +6,11 @@ import LoadingSpinner from '../../components/LoadingSpinner';
 import { deleteOrder, getOrders } from '../../services/orderService';
 import AdminTranslate from '../../components/AdminTranslate';
 import { useI18n } from '../../context/I18nContext';
+import { useAuth } from '../../context/AuthContext';
 
 function OrdersPage({ onSwitchView, onViewOrder, onEditOrder, onCreateOrder }) {
+  const { user } = useAuth();
+  const isAdmin = user?.role !== 'agent';
   const { formatPrice, ta } = useI18n();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -72,7 +75,7 @@ function OrdersPage({ onSwitchView, onViewOrder, onEditOrder, onCreateOrder }) {
         </div>
         <div className="flex flex-wrap gap-3">
             <button type="button" onClick={() => onSwitchView('orders-list')} className="bg-ink px-4 py-2 text-sm font-semibold text-white transition hover:opacity-85">All orders</button>
-            <button type="button" onClick={onCreateOrder} className="border border-line px-4 py-2 text-sm font-semibold text-muted transition hover:bg-mist">Create order</button>
+            {isAdmin ? <button type="button" onClick={onCreateOrder} className="border border-line px-4 py-2 text-sm font-semibold text-muted transition hover:bg-mist">Create order</button> : null}
         </div>
       </div>
 
@@ -103,7 +106,7 @@ function OrdersPage({ onSwitchView, onViewOrder, onEditOrder, onCreateOrder }) {
         {loading ? (
           <LoadingSpinner label="Loading orders..." />
         ) : filteredOrders.length === 0 ? (
-          <EmptyState title="No orders found" message="Create a new order or adjust your filters." actionLabel="Create order" onAction={onCreateOrder} />
+          <EmptyState title="No orders found" message={isAdmin ? 'Create a new order or adjust your filters.' : 'No orders match these filters.'} actionLabel={isAdmin ? 'Create order' : undefined} onAction={isAdmin ? onCreateOrder : undefined} />
         ) : (
           <div className="overflow-x-auto border border-[#e5eee9] bg-white">
             <table className="min-w-full divide-y divide-line text-sm">
@@ -131,7 +134,7 @@ function OrdersPage({ onSwitchView, onViewOrder, onEditOrder, onCreateOrder }) {
                       <div className="flex flex-wrap gap-2">
                         <button type="button" onClick={() => onViewOrder(order._id)} className="border border-line px-3 py-1.5 text-xs font-semibold text-muted transition hover:bg-mist">View</button>
                         <button type="button" onClick={() => onEditOrder(order)} className="border border-ink px-3 py-1.5 text-xs font-semibold text-muted transition hover:bg-mist">Edit</button>
-                        <button type="button" onClick={() => setDeleteTarget(order)} className="border border-accent px-3 py-1.5 text-xs font-semibold text-accent transition hover:bg-mist">Delete</button>
+                        {isAdmin ? <button type="button" onClick={() => setDeleteTarget(order)} className="border border-accent px-3 py-1.5 text-xs font-semibold text-accent transition hover:bg-mist">Delete</button> : null}
                       </div>
                     </td>
                   </tr>
