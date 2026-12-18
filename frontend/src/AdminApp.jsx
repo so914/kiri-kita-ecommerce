@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useAuth } from './context/AuthContext';
 import Navbar from './components/Navbar';
 import Home from './pages/Home';
 import UsersPage from './pages/users/UsersPage';
@@ -16,7 +17,9 @@ import OrderDetails from './pages/orders/OrderDetails';
 import StorefrontSettingsPage from './pages/StorefrontSettingsPage';
 
 function AdminApp() {
-  const [activeView, setActiveView] = useState('home');
+  const { user } = useAuth();
+  const isAgent = user?.role === 'agent';
+  const [activeView, setActiveView] = useState(isAgent ? 'orders' : 'home');
   const [usersView, setUsersView] = useState('list');
   const [productsView, setProductsView] = useState('list');
   const [ordersView, setOrdersView] = useState('list');
@@ -89,7 +92,7 @@ function AdminApp() {
       return <StorefrontSettingsPage />;
     }
 
-    return <Home onNavigate={setActiveView} />;
+    return isAgent ? <OrdersPage onSwitchView={setOrdersView} onViewOrder={(id) => { setSelectedOrderId(id); setOrdersView('details'); }} onEditOrder={(order) => setEditingOrder(order)} onCreateOrder={() => {}} /> : <Home onNavigate={setActiveView} />;
   };
 
   return (

@@ -5,7 +5,7 @@ import { updateUser } from '../../services/userService';
 import AdminTranslate from '../../components/AdminTranslate';
 
 function EditUser({ user, onCancel, onUpdated }) {
-  const [form, setForm] = useState({ name: '', email: '', age: '' });
+  const [form, setForm] = useState({ name: '', email: '', age: '', role: 'client' });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -16,6 +16,7 @@ function EditUser({ user, onCancel, onUpdated }) {
         name: user.name || '',
         email: user.email || '',
         age: user.age ?? '',
+        role: user.role || (user.isAdmin ? 'admin' : 'client'),
       });
     }
   }, [user]);
@@ -43,6 +44,7 @@ function EditUser({ user, onCancel, onUpdated }) {
         name: form.name.trim(),
         email: form.email.trim().toLowerCase(),
         ...(form.age !== '' ? { age: Number(form.age) } : {}),
+        role: form.role,
       };
       const response = await updateUser(user._id, payload);
       setSuccess('User updated successfully');
@@ -80,6 +82,12 @@ function EditUser({ user, onCancel, onUpdated }) {
         <div>
           <label htmlFor="edit-user-age" className="mb-2 block text-sm font-medium text-ink">Age</label>
           <input id="edit-user-age" name="age" type="number" min="1" value={form.age} onChange={handleChange} className="w-full border border-line bg-white px-4 py-3 text-sm text-ink outline-none transition focus:border-ink" />
+        </div>
+        <div>
+          <label htmlFor="edit-user-role" className="mb-2 block text-sm font-medium text-ink">Role</label>
+          <select id="edit-user-role" name="role" value={form.role} onChange={handleChange} className="w-full border border-line bg-white px-4 py-3 text-sm text-ink">
+            <option value="client">Client</option><option value="agent">Agent</option><option value="admin">Admin</option>
+          </select>
         </div>
         <button type="submit" disabled={loading} className="inline-flex items-center bg-ink px-5 py-3 text-sm font-semibold text-white transition hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-70">
           {loading ? <LoadingSpinner label="Updating user..." /> : 'Save changes'}

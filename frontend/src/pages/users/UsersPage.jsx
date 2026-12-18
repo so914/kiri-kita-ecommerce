@@ -109,6 +109,7 @@ function UsersPage({ onSwitchView, onViewUser, onEditUser, onCreateUser }) {
                   <th className="px-3 py-3 font-medium">Name</th>
                   <th className="px-3 py-3 font-medium">Email</th>
                   <th className="px-3 py-3 font-medium">Age</th>
+                  <th className="px-3 py-3 font-medium">Role</th>
                   <th className="px-3 py-3 font-medium">Created</th>
                   <th className="px-3 py-3 font-medium">Actions</th>
                 </tr>
@@ -119,6 +120,7 @@ function UsersPage({ onSwitchView, onViewUser, onEditUser, onCreateUser }) {
                     <td className="px-3 py-3 font-medium text-ink">{user.name}</td>
                     <td className="px-3 py-3">{user.email}</td>
                     <td className="px-3 py-3">{user.age ?? '—'}</td>
+                    <td className="px-3 py-3">{user.role || (user.isAdmin ? 'admin' : 'client')}</td>
                     <td className="px-3 py-3">{user.createdAt ? new Date(user.createdAt).toLocaleDateString(lang) : '—'}</td>
                     <td className="px-3 py-3">
                       <div className="flex flex-wrap gap-2">

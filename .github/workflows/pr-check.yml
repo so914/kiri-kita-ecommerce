@@ -1,13 +1,17 @@
 # Nom du workflow affiché dans GitHub Actions
 name: Vérification PR
 
-# Déclencheur : uniquement lorsqu'une Pull Request vise la branche main
+# Déclencheur : lorsqu'une Pull Request vise develop (préprod) ou main (prod)
 on:
   pull_request:
     branches:
-      - main # Cible uniquement les PR vers la branche principale
+      - develop # Autorise les PR depuis les branches feature/*
+      - main    # Autorise uniquement les PR depuis develop ou hotfix/*
+    paths-ignore: # Ne lance pas les vérifications si seuls ces fichiers changent
+      - 'k8s/**' # Ignore les manifestes Kubernetes
+      - '**.md'  # Ignore la documentation Markdown
 
-# Annule automatiquement une vérification en cours si tu pousses un nouveau commit sur la même PR
+# Annule automatiquement une vérification en cours si un nouveau commit arrive sur la même PR
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -17,8 +21,33 @@ permissions:
   contents: read
 
 jobs:
+  # =========================================================================
+  # GARDE-BARRIÈRE : Bloque toute PR vers main qui ne vient pas de develop
+  # =========================================================================
+  check-source-branch:
+    # Nom exact à sélectionner dans les règles de protection de la branche main
+    name: Vérifier le flux (Preprod -> Prod)
+    runs-on: ubuntu-26.04
+    # Ne s'exécute que si la branche de destination est main
+    if: github.base_ref == 'main'
+    steps:
+      - name: Vérifier la branche source
+        env:
+          SOURCE_BRANCH: ${{ github.head_ref }} # Nom de la branche qui demande le merge
+        run: |
+          # Autorise uniquement 'develop' et les branches d'urgence 'hotfix/*'
+          if [[ "$SOURCE_BRANCH" != "develop" && "$SOURCE_BRANCH" != hotfix/* ]]; then
+            echo "ERREUR : Impossible de fusionner '$SOURCE_BRANCH' directement dans 'main'."
+            echo "La branche doit d'abord être fusionnée dans 'develop' pour validation en préproduction."
+            exit 1
+          fi
+          echo "Branche source valide ($SOURCE_BRANCH) : passage vers la production autorisé."
+
+  # =========================================================================
+  # VALIDATION DU CODE : Tests, Lint, Sécurité et Dockerfiles
+  # =========================================================================
   validate:
-    # Nom exact à sélectionner dans les règles de protection de ta branche main
+    # Nom exact à sélectionner dans les règles de protection de develop et main
     name: Validation (PR)
     runs-on: ubuntu-26.04
     steps:

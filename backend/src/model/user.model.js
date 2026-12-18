@@ -26,6 +26,13 @@ const userSchema=new mongoose.Schema({
         enum:["fr","en","ja","zh"],
         default:"en",
     },
+    role:{
+        type:String,
+        enum:["admin","agent","client"],
+        default:"client",
+        required:true,
+        index:true,
+    },
     password:{
         type:String,
         select:false,

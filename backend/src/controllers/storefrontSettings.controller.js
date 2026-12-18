@@ -106,10 +106,18 @@ async function updateHomepageSettings(req,res){
 }
 
 async function addInspirationMedia(req,res){
-    const files=req.files||[];
-    const paths=files.map((file)=>"/uploads/"+file.filename);
-    if(files.length===0){
+    const uploadedFiles=Array.isArray(req.files)?req.files:null;
+    const files=uploadedFiles||[];
+    const paths=files
+        .filter((file)=>file&&typeof file.filename==="string")
+        .map((file)=>"/uploads/"+file.filename);
+    if(!uploadedFiles||files.length===0){
         return fail(res,400,"INSPIRATION_MEDIA_REQUIRED");
+    }
+    const supportedTypes=new Set(["image/jpeg","image/png","image/webp","video/mp4","video/webm"]);
+    if(files.some((file)=>!file||typeof file.filename!=="string"||!supportedTypes.has(file.mimetype))){
+        removeFiles(paths);
+        return fail(res,400,"INSPIRATION_MEDIA_INVALID");
     }
 
     try{
@@ -117,7 +125,12 @@ async function addInspirationMedia(req,res){
         if(!settings){
             settings=new StorefrontSettings({key:"homepage"});
         }
-        if(settings.inspirationMedia.length+files.length>12){
+        if(!Array.isArray(settings.inspirationMedia)){
+            removeFiles(paths);
+            return fail(res,500,"STOREFRONT_SETTINGS_SAVE_FAILED");
+        }
+        const totalMediaCount=settings.inspirationMedia.length+files.length;
+        if(totalMediaCount>12){
             removeFiles(paths);
             return fail(res,400,"INSPIRATION_MEDIA_LIMIT");
         }
