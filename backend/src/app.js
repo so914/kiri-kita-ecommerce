@@ -8,7 +8,7 @@ const storeRoutes=require("./routes/store.routes");
 const storefrontSettingsRoutes=require("./routes/storefrontSettings.routes");
 const statsRoutes=require("./routes/stats.routes");
 const {uploadsDir}=require("./utils/files");
-const {requireAdmin}=require("./middleware/auth");
+const {requireRoles}=require("./middleware/auth");
 const createRateLimit=require("./middleware/storeRateLimit");
 const adminRateLimit=createRateLimit(300);
 
@@ -31,18 +31,18 @@ app.get("/",(req,res)=>{
     });
 });
 
-app.use("/users",adminRateLimit,requireAdmin,userRoutes);
+app.use("/users",adminRateLimit,...requireRoles("admin"),userRoutes);
 
-app.use("/products",adminRateLimit,requireAdmin,prodRoutes);
+app.use("/products",adminRateLimit,...requireRoles("admin","agent"),prodRoutes);
 
-app.use("/orders",adminRateLimit,requireAdmin,ordRoutes);
+app.use("/orders",adminRateLimit,...requireRoles("admin","agent"),ordRoutes);
 
 app.use("/auth",authRoutes);
 
 app.use("/store",storeRoutes);
 app.use("/storefront-settings",storefrontSettingsRoutes);
 
-app.use("/stats",adminRateLimit,requireAdmin,statsRoutes);
+app.use("/stats",adminRateLimit,...requireRoles("admin"),statsRoutes);
 
 app.use((error,req,res,next)=>{
     let message=error.message;

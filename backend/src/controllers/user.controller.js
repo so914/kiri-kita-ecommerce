@@ -1,13 +1,24 @@
 const User=require("../model/user.model");
+const {ROLES,roleOf}=require("../utils/admin");
+
+function publicUser(user){
+    const data=user.toObject?user.toObject():{...user};
+    data.role=roleOf(user);
+    return data;
+}
 
 //creating user
 async function createUser(req,res) {
     try{
         const {name,email,phone,age,language}=req.body||{};
-        const user=await User.create({name,email,phone,age,language});
+        const role=req.body?.role||"client";
+        if(!ROLES.includes(role)){
+            return res.status(400).json({success:false,code:"ROLE_INVALID",message:"Role must be admin, agent or client"});
+        }
+        const user=await User.create({name,email,phone,age,language,role});
         res.status(201).json({
             success:true,
-            data:user,
+            data:publicUser(user),
         })
     }
     catch(error){
@@ -25,7 +36,7 @@ async function getUsers(req,res) {
         res.status(200).json({
             success:true,
             count:users.length,
-            data:users
+            data:users.map(publicUser)
         })
     }
     catch(error){
@@ -47,7 +58,7 @@ async function getUserById(req,res){
         }
         res.status(200).json({
             success:true,
-            data:user,
+            data:publicUser(user),
         });
 
     }
@@ -61,10 +72,16 @@ async function getUserById(req,res){
 
 async function updateUser(req,res) {
     try{
-        const allowedFields=["name","email","phone","age","language"];
+        const allowedFields=["name","email","phone","age","language","role"];
         const update=Object.fromEntries(allowedFields
             .filter((field)=>Object.hasOwn(req.body||{},field))
             .map((field)=>[field,req.body[field]]));
+        if(update.role!==undefined&&!ROLES.includes(update.role)){
+            return res.status(400).json({success:false,code:"ROLE_INVALID",message:"Role must be admin, agent or client"});
+        }
+        if(update.role!==undefined&&String(req.params.id)===String(req.user?._id)&&update.role!=="admin"){
+            return res.status(400).json({success:false,code:"ROLE_SELF_CHANGE",message:"You cannot remove your own administrator role"});
+        }
         const user= await User.findByIdAndUpdate(req.params.id,update,{
             returnDocument: "after",
             runValidators:true,
@@ -77,7 +94,7 @@ async function updateUser(req,res) {
         }
         res.status(200).json({
             success:true,
-            data:user,
+            data:publicUser(user),
         });
     }
     catch(error){
@@ -91,6 +108,9 @@ async function updateUser(req,res) {
 
 async function deleteUser(req,res) {
     try{
+        if(String(req.params.id)===String(req.user?._id)){
+            return res.status(400).json({success:false,code:"ROLE_SELF_DELETE",message:"You cannot delete your own administrator account"});
+        }
         const user=await User.findByIdAndDelete(req.params.id);
         if(!user){
             return res.status(404).json({

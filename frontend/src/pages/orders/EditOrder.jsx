@@ -6,11 +6,14 @@ import { getProducts } from '../../services/productService';
 import { getUsers } from '../../services/userService';
 import AdminTranslate from '../../components/AdminTranslate';
 import { useI18n } from '../../context/I18nContext';
+import { useAuth } from '../../context/AuthContext';
 
 const initialItem = { product: '', quantity: 1, price: '' };
 const initialShipping = { address: '', city: '', state: '', pincode: '' };
 
 function EditOrder({ order, onCancel, onUpdated }) {
+  const { user } = useAuth();
+  const isAgent = user?.role === 'agent';
   const { formatPrice } = useI18n();
   const [users, setUsers] = useState([]);
   const [products, setProducts] = useState([]);
@@ -30,6 +33,10 @@ function EditOrder({ order, onCancel, onUpdated }) {
 
   useEffect(() => {
     async function loadReferenceData() {
+      if (isAgent) {
+        setLoading(false);
+        return;
+      }
       try {
         setLoading(true);
         const [usersResponse, productsResponse] = await Promise.all([getUsers(), getProducts()]);
@@ -43,7 +50,7 @@ function EditOrder({ order, onCancel, onUpdated }) {
     }
 
     loadReferenceData();
-  }, []);
+  }, [isAgent]);
 
   useEffect(() => {
     if (order) {
@@ -107,6 +114,13 @@ function EditOrder({ order, onCancel, onUpdated }) {
     setError('');
     setSuccess('');
     try {
+      if (isAgent) {
+        setSubmitting(true);
+        const response = await updateOrder(order._id, { status: form.status });
+        setSuccess('Order status updated successfully');
+        if (onUpdated) onUpdated(response?.data);
+        return;
+      }
       if (!form.user) throw new Error('Please select a user');
       if (!form.products.length) throw new Error('Add at least one product');
       setSubmitting(true);
@@ -139,6 +153,37 @@ function EditOrder({ order, onCancel, onUpdated }) {
   };
 
   if (loading) return <LoadingSpinner label="Loading order form..." />;
+
+  if (isAgent) {
+    const nextStatuses = {
+      pending: ['confirmed', 'cancelled'],
+      confirmed: ['shipped', 'cancelled'],
+      shipped: ['delivered'],
+      delivered: [],
+      cancelled: [],
+    }[order?.status] || [];
+    return (
+      <AdminTranslate>
+        <div className="bg-mist p-6 sm:p-8">
+          <div className="mb-8 flex items-center justify-between">
+            <div><p className="text-sm font-semibold uppercase tracking-[0.35em] text-muted">Orders</p><h2 className="mt-2 text-2xl font-semibold text-ink">Update fulfillment status</h2></div>
+            <button type="button" onClick={onCancel} className="border border-line px-4 py-2 text-sm font-semibold text-muted">Cancel</button>
+          </div>
+          {error ? <AlertMessage type="error" title="Update failed" message={error} /> : null}
+          <form onSubmit={handleSubmit} className="max-w-lg space-y-5">
+            <p className="text-sm text-muted">Order {order?._id?.slice(-6)} · current status: {order?.status}</p>
+            <label className="block text-sm font-medium text-ink">Next status
+              <select value={form.status} onChange={(event) => setForm((current) => ({ ...current, status: event.target.value }))} className="mt-2 w-full border border-line bg-white px-4 py-3">
+                <option value={order?.status}>Keep current status</option>
+                {nextStatuses.map((status) => <option key={status} value={status}>{status}</option>)}
+              </select>
+            </label>
+            <button type="submit" disabled={submitting || form.status === order?.status} className="bg-ink px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">{submitting ? 'Saving...' : 'Save status'}</button>
+          </form>
+        </div>
+      </AdminTranslate>
+    );
+  }
 
   return (
     <AdminTranslate>

@@ -9,7 +9,7 @@ const {
     notify,
 }=require("../utils/mailer");
 const {fail,pickLanguage}=require("../utils/respond");
-const {isAdmin}=require("../utils/admin");
+const {isAdmin,roleOf}=require("../utils/admin");
 
 const CODE_MINUTES=10;
 const RESEND_SECONDS=60;
@@ -38,7 +38,8 @@ function canResend(expires){
 }
 
 function publicUser(user){
-    return {id:user._id,name:user.name,email:user.email,phone:user.phone,isAdmin:isAdmin(user)};
+    const role=roleOf(user);
+    return {id:user._id,name:user.name,email:user.email,phone:user.phone,role,isAdmin:isAdmin(user)};
 }
 
 function cleanEmail(value){
@@ -74,7 +75,7 @@ function pendingToken(user){
 }
 
 function accessToken(user){
-    return jwt.sign({id:user._id,purpose:"access"},process.env.JWT_SECRET,{expiresIn:isAdmin(user)?"8h":"7d"});
+    return jwt.sign({id:user._id,purpose:"access"},process.env.JWT_SECRET,{expiresIn:roleOf(user)==="client"?"7d":"8h"});
 }
 
 async function register(req,res){

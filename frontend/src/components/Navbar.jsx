@@ -12,7 +12,7 @@ const links = [
 ];
 
 function Navbar({ activeView, onNavigate }) {
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
   const { lang, setLang, ta } = useI18n();
 
   return (
@@ -26,7 +26,7 @@ function Navbar({ activeView, onNavigate }) {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-6">
-          {links.map((link) => (
+          {links.filter((link) => user?.role === 'agent' ? link.id === 'orders' : true).map((link) => (
             <button
               key={link.id}
               type="button"

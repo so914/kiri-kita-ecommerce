@@ -41,7 +41,7 @@ function AdminGate({ children }) {
     return <Page><div className="mx-auto max-w-md"><ShopSpinner /></div></Page>;
   }
 
-  if (user && user.isAdmin) {
+  if (user && ['admin', 'agent'].includes(user.role || (user.isAdmin ? 'admin' : 'client'))) {
     return children;
   }
 
@@ -107,7 +107,7 @@ function AdminGate({ children }) {
   if (!pendingToken) {
     return (
       <Page>
-        <AuthCard title="Admin login" subtitle="Sign in with the administrator account. A security code will be sent by email.">
+        <AuthCard title="Staff login" subtitle="Sign in with your staff account. A security code will be sent by email.">
           {error ? <ShopNotice type="error" message={error} /> : null}
           <form onSubmit={handleCredentials} className="space-y-4">
             <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Email address" required className={inputClass} />

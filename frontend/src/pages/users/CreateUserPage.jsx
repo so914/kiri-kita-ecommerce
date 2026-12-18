@@ -8,6 +8,7 @@ const initialState = {
   name: '',
   email: '',
   age: '',
+  role: 'client',
 };
 
 function CreateUserPage({ onBack, onCreated }) {
@@ -42,6 +43,7 @@ function CreateUserPage({ onBack, onCreated }) {
       const payload = {
         name: form.name.trim(),
         email: form.email.trim().toLowerCase(),
+        role: form.role,
         ...(form.age !== '' ? { age: Number(form.age) } : {}),
       };
       const response = await createUser(payload);
@@ -83,6 +85,12 @@ function CreateUserPage({ onBack, onCreated }) {
         <div>
           <label htmlFor="user-age" className="mb-2 block text-sm font-medium text-ink">Age</label>
           <input id="user-age" name="age" type="number" min="1" value={form.age} onChange={handleChange} className="w-full border border-line bg-white px-4 py-3 text-sm text-ink outline-none transition focus:border-ink" placeholder="25" />
+        </div>
+        <div>
+          <label htmlFor="user-role" className="mb-2 block text-sm font-medium text-ink">Role</label>
+          <select id="user-role" name="role" value={form.role} onChange={handleChange} className="w-full border border-line bg-white px-4 py-3 text-sm text-ink">
+            <option value="client">Client</option><option value="agent">Agent</option><option value="admin">Admin</option>
+          </select>
         </div>
         <button type="submit" disabled={loading} className="inline-flex items-center bg-ink px-5 py-3 text-sm font-semibold text-white transition hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-70">
           {loading ? <LoadingSpinner label="Creating user..." /> : 'Create user'}
