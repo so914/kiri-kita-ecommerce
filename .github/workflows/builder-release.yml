@@ -1,16 +1,23 @@
+
 # Nom du workflow affiché dans GitHub Actions
 name: Build & Release Harbor
 
-# Déclencheur : uniquement lorsqu'un commit est fusionné (push) sur main
+# develop déploie en préproduction, main prépare la future release production
 on:
   push:
     branches:
-      - main # Cible uniquement la branche principale
-    paths-ignore: # Empêche le workflow de tourner quand le bot modifie k8s/
-      - 'k8s/**' # Ignore les changements dans le dossier Kubernetes
-      - '**.md' # Ignore les fichiers Markdown
+      - develop
+      - main
+    paths-ignore:
+      - 'k8s/**'
+      - '**.md'
 
-# Met les builds en file d'attente sans jamais en annuler un en cours sur main
+# Un seul projet Harbor pour le moment
+env:
+  DEPLOY_ENV: ${{ github.ref_name == 'main' && 'prod' || 'preprod' }}
+  HARBOR_PROJECT: ${{ vars.HARBOR_PROJECT }}
+
+# Met les builds en file d'attente sans annuler un build en cours
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
@@ -21,28 +28,26 @@ permissions:
 
 jobs:
   # =========================================================================
-  # ÉTAPE 1 : Savoir quel dossier a été modifié (frontend, backend, ou les deux)
+  # ÉTAPE 1 : Détecter les services modifiés
   # =========================================================================
   detect-changes:
     name: Détecter les services modifiés
     runs-on: ubuntu-26.04
-    # Double sécurité : ignore les commits créés par le bot GitHub
     if: github.actor != 'github-actions[bot]'
     outputs:
-      services: ${{ steps.changes.outputs.services }} # Transmet la liste aux jobs suivants
+      services: ${{ steps.changes.outputs.services }}
       has_manifests: ${{ steps.changes.outputs.has_manifests }}
+
     steps:
-      # Télécharge l'historique Git complet pour comparer l'ancien et le nouveau commit
       - name: Checkout complet
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
 
-      # Compare les fichiers modifiés et génère une liste JSON (ex: ["backend"])
       - name: Détecter les changements
         id: changes
         env:
-          BEFORE_SHA: ${{ github.event.before }} # Commit précédent
+          BEFORE_SHA: ${{ github.event.before }}
         run: |
           backend=false
           frontend=false
@@ -54,12 +59,14 @@ jobs:
             backend=true
             frontend=true
           else
-            # Liste les fichiers modifiés entre l'ancien et le nouveau commit
             changed_files=$(git diff --name-only "$BEFORE_SHA" "$GITHUB_SHA")
+
             echo "Fichiers modifiés :"
             printf '%s\n' "$changed_files"
+
             grep -qE '^(backend/|package-lock.json$)' <<< "$changed_files" && backend=true || true
             grep -qE '^frontend/' <<< "$changed_files" && frontend=true || true
+
             # Tout changement de workflow peut affecter les deux images.
             if grep -qE '^\.github/workflows/.*\.ya?ml$' <<< "$changed_files"; then
               backend=true
@@ -67,73 +74,189 @@ jobs:
             fi
           fi
 
-          # Formate le résultat en liste JSON pour le job suivant
+          # Formate le résultat en liste JSON.
           services=()
           [ "$backend" = true ] && services+=("\"backend\"")
           [ "$frontend" = true ] && services+=("\"frontend\"")
+
           services_json="[$(IFS=,; echo "${services[*]}")]"
+
           echo "Services à construire : $services_json"
           echo "services=$services_json" >> "$GITHUB_OUTPUT"
 
-          if [ -d k8s ] && find k8s -type f \( -name '*.yaml' -o -name '*.yml' \) -print -quit | grep -q .; then
+          if [ -d "k8s/$DEPLOY_ENV" ] && find "k8s/$DEPLOY_ENV" -type f \( -name '*.yaml' -o -name '*.yml' \) -print -quit | grep -q .; then
             echo "has_manifests=true" >> "$GITHUB_OUTPUT"
           else
             echo "has_manifests=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Aucun manifeste YAML trouvé dans k8s/ ; les images seront publiées sans mise à jour de manifeste."
+            echo "::warning::Aucun manifeste YAML trouvé dans k8s/$DEPLOY_ENV/."
           fi
 
   # =========================================================================
-  # ÉTAPE 2 : Construire, scanner et envoyer l'image sur Harbor via Tailscale
+  # SCA : dépendances vulnérables et secrets
+  # =========================================================================
+  sca:
+    name: SCA (Trivy)
+    runs-on: ubuntu-26.04
+    needs: [detect-changes]
+    if: github.ref_name == 'develop' && needs.detect-changes.outputs.services != '[]'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Scanner les dépendances
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+
+  # =========================================================================
+  # SAST : analyse du code source
+  # =========================================================================
+  sast:
+    name: SAST (Semgrep)
+    runs-on: ubuntu-26.04
+    needs: [detect-changes]
+    if: github.ref_name == 'develop' && needs.detect-changes.outputs.services != '[]'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Analyser le code
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep \
+            semgrep scan --config p/default --severity ERROR --error
+
+  # =========================================================================
+  # DAST : lancer l'application isolée, la scanner, puis la détruire
+  # =========================================================================
+  dast:
+    name: DAST (OWASP ZAP)
+    runs-on: ubuntu-26.04
+    needs: [detect-changes]
+    if: github.ref_name == 'develop' && needs.detect-changes.outputs.services != '[]'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Démarrer l'environnement isolé
+        run: |
+          docker network create dast
+
+          docker build -t backend-dast ./backend
+          docker build --build-arg VITE_API_BASE_URL=http://backend:5000 -t frontend-dast ./frontend
+
+          docker run -d --name mongo --network dast mongo:7
+
+          docker run -d --name backend --network dast -p 5000:5000 \
+            -e PORT=5000 \
+            -e MONGO_URI=mongodb://mongo:27017/dast \
+            -e JWT_SECRET=valeur-de-test-uniquement \
+            backend-dast
+
+          docker run -d --name frontend --network dast -p 8080:8080 frontend-dast
+
+      - name: Attendre l'application
+        run: |
+          for port in 5000 8080; do
+            curl -s -o /dev/null --retry 30 --retry-delay 2 --retry-all-errors "http://localhost:$port"
+          done
+
+      - name: Scanner avec ZAP
+        run: |
+          mkdir zap
+          chmod 777 zap
+
+          for service in frontend:8080 backend:5000; do
+            docker run --rm --network dast -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
+              zap-baseline.py -t "http://$service" -r "rapport-${service%:*}.html" -I
+          done
+
+      - name: Afficher les logs en cas d'échec
+        if: failure()
+        run: |
+          docker logs backend || true
+          docker logs frontend || true
+
+      - name: Conserver les rapports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapports-zap
+          path: zap/
+
+      - name: Détruire l'environnement
+        if: always()
+        run: |
+          docker rm -f -v frontend backend mongo || true
+          docker network rm dast || true
+
+  # =========================================================================
+  # ÉTAPE 2 : Construire, scanner et publier sur Harbor
+  # Uniquement develop possède cette responsabilité.
   # =========================================================================
   build-scan-push:
     name: Build, scan et push (${{ matrix.service }})
     runs-on: ubuntu-26.04
-    needs: [detect-changes] # Attend la fin de la détection
-    if: needs.detect-changes.outputs.services != '[]' # Ne tourne que si un service a changé
+    needs: [detect-changes, sca, sast, dast]
+    if: github.ref_name == 'develop' && needs.detect-changes.outputs.services != '[]'
+
     strategy:
-      fail-fast: false # Si le frontend échoue, laisse le backend terminer
+      fail-fast: false
       matrix:
-        service: ${{ fromJSON(needs.detect-changes.outputs.services) }} # Lance en parallèle
+        service: ${{ fromJSON(needs.detect-changes.outputs.services) }}
+
     steps:
-      # Récupère le code source
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      # Connecte le runner GitHub à ton réseau privé Tailscale
+      # Seul le pipeline develop rejoint le réseau Harbor.
       - name: Connexion au VPN Tailscale
         uses: tailscale/github-action@v4
         with:
           authkey: ${{ secrets.TAILSCALE_AUTHKEY }}
 
-      # Vérifie que Harbor est bien joignable avant de compiler
       - name: Vérifier l’accès à Harbor
         run: curl -f -s -o /dev/null --connect-timeout 15 "http://${{ vars.HARBOR_HOST }}/api/v2.0/ping"
 
-      # Prépare le nom complet de l'image avec le hash unique du commit ($GITHUB_SHA)
       - name: Définir la référence d’image
         id: image
         env:
           HARBOR_HOST: ${{ vars.HARBOR_HOST }}
-          HARBOR_PROJECT: ${{ vars.HARBOR_PROJECT }}
           SERVICE: ${{ matrix.service }}
         run: |
-          echo "image=$HARBOR_HOST/$HARBOR_PROJECT/$SERVICE:$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          TAG=$(git rev-parse "HEAD:$SERVICE")
+          echo "image=$HARBOR_HOST/$HARBOR_PROJECT/$SERVICE:$TAG" >> "$GITHUB_OUTPUT"
 
-      # Compile l'image Docker (injecte l'URL de l'API si c'est le frontend)
+      # Prépare BuildKit, nécessaire pour la provenance (Harbor est en HTTP).
+      - name: Préparer Buildx
+        uses: docker/setup-buildx-action@v4
+        with:
+          driver-opts: network=host
+          buildkitd-config-inline: |
+            [registry."${{ vars.HARBOR_HOST }}"]
+              http = true
+
+      # Compile l'image et la charge en local pour la scanner.
       - name: Construire l’image
         env:
           IMAGE: ${{ steps.image.outputs.image }}
           SERVICE: ${{ matrix.service }}
         run: |
+          args=()
+
           if [ "$SERVICE" = "frontend" ]; then
-            docker build \
-              --build-arg VITE_API_BASE_URL=https://blokqr.com \
-              -t "$IMAGE" "./$SERVICE"
-          else
-            docker build -t "$IMAGE" "./$SERVICE"
+            args+=(--build-arg VITE_API_BASE_URL=)
           fi
 
-      # Scanne l'image compilée avant de l'envoyer sur Harbor
+          docker buildx build "${args[@]}" --load -t "$IMAGE" "./$SERVICE"
+
       - name: Scanner l’image avant publication
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
@@ -141,10 +264,9 @@ jobs:
           image-ref: ${{ steps.image.outputs.image }}
           scanners: vuln
           severity: HIGH,CRITICAL
-          exit-code: '1' # Bloque l'envoi si une faille critique est détectée
+          exit-code: '1'
           ignore-unfixed: true
 
-      # Se connecte à ton registre Harbor
       - name: Connexion à Harbor
         uses: docker/login-action@v4
         with:
@@ -152,75 +274,100 @@ jobs:
           username: ${{ secrets.HARBOR_USERNAME }}
           password: ${{ secrets.HARBOR_PASSWORD }}
 
-      # Envoie l'image avec son tag immuable ($GITHUB_SHA) et met à jour :latest
-      - name: Publier l’image sur Harbor
+      # Publication de l'image avec sa provenance.
+      - name: Publier l’image et la provenance sur Harbor
         env:
           IMAGE: ${{ steps.image.outputs.image }}
-          LATEST: ${{ vars.HARBOR_HOST }}/${{ vars.HARBOR_PROJECT }}/${{ matrix.service }}:latest
+          SERVICE: ${{ matrix.service }}
         run: |
-          docker push "$IMAGE"
-          docker tag "$IMAGE" "$LATEST"
-          docker push "$LATEST"
+          args=()
+
+          if [ "$SERVICE" = "frontend" ]; then
+            args+=(--build-arg VITE_API_BASE_URL=)
+          fi
+
+          docker buildx build "${args[@]}" --provenance=mode=max --push -t "$IMAGE" "./$SERVICE"
 
   # =========================================================================
-  # ÉTAPE 3 : Mettre à jour les tags d'images dans le dossier k8s/ de Git
+  # ÉTAPE 3 : Mise à jour des manifestes de préproduction
+  # Uniquement après une publication réussie sur Harbor.
   # =========================================================================
   update-k8s-manifests:
-    name: Mettre à jour les tags K3s dans Git
+    name: Mettre à jour les tags K3s de préproduction
     runs-on: ubuntu-26.04
-    needs: [detect-changes, build-scan-push] # Attend que les images soient sur Harbor
-    if: needs.detect-changes.outputs.services != '[]' && needs.detect-changes.outputs.has_manifests == 'true'
+    needs: [detect-changes, build-scan-push]
+
+    if: >-
+      github.ref_name == 'develop' &&
+      needs.build-scan-push.result == 'success' &&
+      needs.detect-changes.outputs.has_manifests == 'true'
+
     permissions:
-      contents: write # Autorise ce job précis à modifier les fichiers du dépôt
+      contents: write
+
     steps:
-      # Récupère le code source
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      # Remplace l'ancien tag par le nouveau ($GITHUB_SHA) dans tous les fichiers de k8s/
-      - name: Mettre à jour les tags Harbor dans k8s/
+      - name: Mettre à jour les tags Harbor dans k8s/preprod
         env:
           HARBOR_ROOT: ${{ vars.HARBOR_HOST }}/${{ vars.HARBOR_PROJECT }}
-          IMAGE_TAG: ${{ github.sha }}
           SERVICES: ${{ needs.detect-changes.outputs.services }}
         run: |
           python3 - <<'PY'
-          import json, os, re
+          import json, os, re, subprocess
           from pathlib import Path
 
           services = json.loads(os.environ["SERVICES"])
           harbor_root = re.escape(os.environ["HARBOR_ROOT"])
-          image_tag = os.environ["IMAGE_TAG"]
           updated_services = set()
 
-          for yaml_file in Path("k8s").rglob("*.y*ml"):
+          for yaml_file in Path("k8s/preprod").rglob("*.y*ml"):
               content = yaml_file.read_text()
               new_content = content
+
               for service in services:
                   pattern = rf"({harbor_root}/{re.escape(service)}:)[^\s\"']+"
+
+                  image_tag = subprocess.check_output(
+                      ["git", "rev-parse", f"HEAD:{service}"],
+                      text=True
+                  ).strip()
+
                   if re.search(pattern, content):
                       updated_services.add(service)
-                  new_content = re.sub(pattern, rf"\g<1>{image_tag}", new_content)
+
+                  new_content = re.sub(
+                      pattern,
+                      rf"\g<1>{image_tag}",
+                      new_content
+                  )
+
               if new_content != content:
                   yaml_file.write_text(new_content)
                   print(f"Mis à jour : {yaml_file}")
 
           missing_services = set(services) - updated_services
+
           if missing_services:
-              raise SystemExit(f"Images absentes des manifestes k8s/: {', '.join(sorted(missing_services))}")
+              raise SystemExit(
+                  f"Images absentes des manifestes k8s/preprod : {', '.join(sorted(missing_services))}"
+              )
           PY
 
-      # Enregistre la modification dans Git avec [skip ci] pour ne rien relancer
       - name: Committer la mise à jour des manifestes K3s
         env:
           IMAGE_TAG: ${{ github.sha }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add k8s/
+
+          git add k8s/preprod/
+
           if git diff --cached --quiet; then
             echo "Aucun manifeste K3s à mettre à jour."
             exit 0
           fi
+
           git commit -m "chore(k3s): update image tag to ${IMAGE_TAG} [skip ci]"
           git push origin "HEAD:$GITHUB_REF_NAME"

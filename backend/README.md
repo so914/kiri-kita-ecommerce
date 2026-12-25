@@ -1,346 +1,137 @@
-# MERNexus Backend
+# API backend Kiri Kita
 
-This backend powers the MERNexus admin dashboard with a REST API for managing users, products, and orders. It is built with Express and Mongoose and connects to MongoDB through environment-based configuration.
+API REST Express 5 et MongoDB/Mongoose utilisée par la boutique et son interface d’administration. Le serveur est démarré par `server.js`; les routes, contrôleurs, modèles et middlewares se trouvent dans `src/`.
 
-See the [main project documentation](../README.md) for the full-stack overview.
+Voir aussi la [documentation générale](../README.md) et la [documentation frontend](../frontend/README.md).
 
-## Overview
-
-The backend follows a simple layered structure:
-
-- Express app entrypoint in [server.js](server.js)
-- Application wiring in [src/app.js](src/app.js)
-- MongoDB connection logic in [src/config/db.js](src/config/db.js)
-- Route handlers in [src/routes](src/routes)
-- Controllers in [src/controllers](src/controllers)
-- Mongoose models in [src/model](src/model)
-
-The API exposes REST endpoints under the root paths /users, /products, and /orders.
-
-## Backend Tech Stack
-
-- Node.js
-- Express.js
-- Mongoose
-- CORS
-- dotenv
-- nodemon (development)
-
-## Backend Folder Structure
-
-```text
-backend/
-├── src/
-│   ├── config/
-│   │   └── db.js
-│   ├── controllers/
-│   │   ├── orders.controller.js
-│   │   ├── products.controller.js
-│   │   └── user.controller.js
-│   ├── model/
-│   │   ├── orders.model.js
-│   │   ├── products.model.js
-│   │   └── user.model.js
-│   ├── routes/
-│   │   ├── order.routes.js
-│   │   ├── product.routes.js
-│   │   └── user.routes.js
-│   └── app.js
-├── server.js
-└── package.json
-```
-
-## Installation
+## Installation et lancement
 
 ```bash
 cd backend
 npm install
+npm run dev
 ```
 
-## Tests
+Le serveur écoute sur le port `5001` par défaut. Il exige `JWT_SECRET` et `MONGODB_URL`. Sans configuration SMTP, l’API peut démarrer, mais les emails de vérification et de connexion ne seront pas envoyés.
 
-Run the backend test suite from this directory:
+## Variables d’environnement
+
+Copiez `.env.example` en `.env` et configurez :
+
+| Variable | Usage |
+| --- | --- |
+| `MONGODB_URL` | URI de connexion MongoDB |
+| `PORT` | Port HTTP (défaut `5001`) |
+| `JWT_SECRET` | Secret de signature des jetons |
+| `MAIL_USER`, `MAIL_PASS` | Identifiants Gmail SMTP (mot de passe d’application) |
+| `ADMIN_EMAIL` | Adresse du compte admin initial; valeur de repli `MAIL_USER` |
+| `FRONTEND_URL` | Base des liens dans les emails |
+| `SHOP_NAME` | Nom de boutique dans les emails (défaut `Kiri Kita`) |
+| `ADMIN_LANGUAGE` | Langue des emails admin : `fr`, `en`, `ja`, `zh` (défaut `fr`) |
+| `STATS_TIMEZONE` | Fuseau des statistiques (défaut `STATS_TIMEZONE=Africa/Brazzaville`) |
+
+Ne commitez pas `.env`. Pour MongoDB Atlas, autorisez l’accès réseau du serveur et encodez dans l’URI les caractères spéciaux du mot de passe.
+
+## Authentification et rôles
+
+Les routes protégées attendent `Authorization: Bearer <jeton>`. L’inscription crée un client; le compte doit confirmer son email. La connexion demande ensuite un code à usage unique envoyé par email. Les jetons d’accès sont valides 7 jours pour les clients et 8 heures pour le personnel.
+
+| Capacité | Admin | Agent | Client |
+| --- | --- | --- | --- |
+| Gérer utilisateurs et rôles | Oui | — | — |
+| Créer, modifier et supprimer produits | Oui | — | — |
+| Lire le catalogue d’administration | Oui | Oui | — |
+| Lire toutes les commandes | Oui | Oui | — |
+| Modifier les commandes | Toutes les modifications | Statut de livraison selon le flux autorisé | — |
+| Créer/supprimer une commande depuis l’admin | Oui | — | — |
+| Statistiques et réglages de la page d’accueil | Oui | — | — |
+| Boutique, compte, commandes personnelles et avis | Oui | Oui | Oui |
+
+Les agents font avancer les commandes de `pending` à `confirmed`, `shipped` puis `delivered`; l’annulation est permise depuis `pending` ou `confirmed`. Les permissions sont imposées par l’API. `ADMIN_EMAIL` (ou `MAIL_USER` en repli) reste administrateur. L’attribution d’un autre rôle au personnel existant peut se faire dans l’interface Utilisateurs; une migration initiale peut aussi être faite en base, par exemple `db.users.updateMany({email: "admin2@example.com"}, {$set: {role: "admin"}})`. N’attribuez jamais un rôle depuis les données d’inscription publique.
+
+## Routes
+
+Toutes les routes sont montées à la racine de l’API. Les routes d’administration exigent un jeton et le rôle indiqué. Les contrôles de fréquence limitent les appels sur les routes publiques et privées.
+
+### Authentification — `/auth`
+
+| Méthode | Chemin | Accès | Description |
+| --- | --- | --- | --- |
+| POST | `/register` | Public | Inscription client et envoi du code de vérification |
+| POST | `/verify-email` | Public | Confirmer l’adresse email |
+| POST | `/resend-email-code` | Public | Renvoyer le code email |
+| POST | `/login` | Public | Démarrer la connexion et envoyer un code |
+| POST | `/verify-login` | Public | Vérifier le code et obtenir un jeton d’accès |
+| POST | `/resend-login-code` | Public | Renvoyer le code de connexion |
+| GET | `/me` | Connecté | Obtenir le compte courant |
+
+### Boutique — `/store`
+
+| Méthode | Chemin | Accès | Description |
+| --- | --- | --- | --- |
+| GET | `/products`, `/products/:id` | Public | Catalogue et détail produit |
+| GET | `/homepage-settings` | Public | Contenu public de la page d’accueil |
+| POST | `/newsletter` | Public | Inscription à la newsletter avec consentement |
+| POST | `/products/:id/review` | Connecté | Créer ou mettre à jour son avis |
+| DELETE | `/products/:id/review` | Connecté | Supprimer son avis |
+| POST | `/orders` | Connecté | Créer une commande client |
+| GET | `/orders` | Connecté | Lire ses propres commandes |
+
+### Gestion — `/users`, `/products`, `/orders`, `/stats`
+
+| Méthode | Chemin | Accès | Description |
+| --- | --- | --- | --- |
+| GET, POST | `/users` | Admin | Lister ou créer des utilisateurs |
+| GET, PUT, DELETE | `/users/:id` | Admin | Lire, modifier ou supprimer un utilisateur |
+| GET | `/products`, `/products/:id` | Admin, agent | Lire le catalogue |
+| POST, PUT, DELETE | `/products`, `/products/:id` | Admin | Gérer les produits et leurs images |
+| GET | `/orders`, `/orders/:id` | Admin, agent | Lister ou consulter les commandes |
+| PUT | `/orders/:id` | Admin, agent | Modifier une commande (règles agent appliquées) |
+| POST, DELETE | `/orders`, `/orders/:id` | Admin | Créer ou supprimer une commande d’administration |
+| GET | `/stats` | Admin | Statistiques du tableau de bord |
+
+### Réglages de la page d’accueil — `/storefront-settings`
+
+| Méthode | Chemin | Accès | Description |
+| --- | --- | --- | --- |
+| GET | `/` | Admin | Lire les réglages d’administration |
+| PUT | `/` | Admin | Mettre à jour le contenu de la page d’accueil |
+| POST | `/media` | Admin | Ajouter des images/vidéos à la galerie (12 fichiers max.) |
+| DELETE | `/media/:id` | Admin | Supprimer un média de la galerie |
+
+Les fichiers téléversés sont servis sous `/uploads`. Les images produit acceptent JPG, PNG et WebP (5 fichiers max., 5 Mo chacun). La galerie accepte ces formats ainsi que MP4 et WebM (12 fichiers max., 50 Mo chacun).
+
+## Données principales
+
+- **Utilisateur** : nom, email unique normalisé, mot de passe haché, vérification email, rôle (`admin`, `agent`, `client`) et données de codes temporaires.
+- **Produit** : nom, description, prix, catégorie, stock, disponibilité, images et promotion facultative (réduction de 1 à 99 % avec dates de début et fin). Une promotion est active à partir de son début et jusqu’à sa date de fin exclue. Le serveur recalcule le prix au moment de la commande.
+- **Commande** : client, lignes produit avec quantité et prix enregistrés, total, état de traitement, adresse de livraison, méthode de paiement (`COD` ou `Simulated`) et état du paiement (`pending`, `paid`, `failed`). Le mode simulé ne contacte aucun prestataire et ne débite aucun moyen de paiement.
+- **Avis** : associé à un utilisateur et à un produit; un utilisateur peut mettre à jour ou supprimer son avis.
+- **Newsletter** : adresse et consentement conservés pour les inscriptions.
+- **Réglages boutique** : contenu public de la page d’accueil et médias d’inspiration.
+
+Les données historiques de commande sans devise restent prises en charge par l’interface. Les statistiques de ventes sont calculées en XAF.
+
+## Tests
 
 ```bash
 npm test
 ```
 
-The tests use Node's built-in `node:test` runner and are grouped by what they
-check:
-
-- `test/unit.test.js` checks small, isolated rules: promotion pricing, product
-  validation, language selection, API error formatting, admin identification,
-  and aggregation pipeline contents.
-- `test/functional.test.js` checks controller behavior using fake database
-  methods. It verifies inputs, the newsletter upsert, review upsert, and order
-  validation without needing MongoDB or sending email.
-- `test/integration.test.js` sends request-shaped streams through the real
-  Express application. It covers health/CORS behavior, newsletter validation,
-  and authentication middleware. It does not open a network port or connect to
-  MongoDB.
-- `test/auth-flow.test.js` runs registration, email verification, password
-  login, and two-factor verification against an in-memory user stub. It checks
-  the email codes, failed-code handling, and returned access token.
-- `test/mailer.test.js` captures generated mail instead of sending it and
-  checks localization and HTML escaping.
-- `test/uploads.test.js` sends multipart requests through the real Multer
-  middleware and checks accepted image/video formats and the image count limit.
-- `test/mongo.integration.test.js` performs real product and subscriber
-  persistence checks when `MONGODB_TEST_URL` points to a database whose name
-  contains `test`. It is skipped otherwise, and removes the test records after
-  running.
-- `test/promotions.test.js` contains the existing promotion and Mongoose
-  validation checks.
-
-Each test follows the Arrange–Act–Assert pattern: prepare the inputs and any
-database stub, call the function or app route, then assert on its status,
-response, or database arguments. Database methods are restored after each stub
-so tests do not affect one another. To add a case, test one expected behavior
-and one relevant edge case, then run `npm test`.
-
-The MongoDB test is the only test that needs a service. Run it with an
-isolated test database by setting `MONGODB_TEST_URL` before `npm test`, for
-example `MONGODB_TEST_URL=mongodb://127.0.0.1:27017/kirikita_test npm test`.
-The suite never reads the application's `.env` connection string. Email
-generation, upload middleware, and the complete authentication flow are tested
-with test doubles, so they do not send real email or require production
-credentials.
-
-## Environment Variables
-
-Create a .env file in the backend directory with the following variables:
-
-```env
-PORT=5001
-MONGODB_URL=your_mongodb_atlas_connection_string
-```
-
-## MongoDB Atlas Setup
-
-1. Create or select a MongoDB Atlas cluster.
-2. Create a database user with a strong password.
-3. Configure network access so your local machine can connect.
-4. Copy the connection string from Atlas and place it in the MONGODB_URL value.
-5. Restart the backend after updating the environment file.
-
-> Never commit the .env file. If your password contains special characters, URL-encode them in the connection string.
-
-## Database Models
-
-### User Model
-
-| Field | Type | Required | Notes |
-| --- | --- | --- | --- |
-| name | String | Yes | Trimmed |
-| email | String | Yes | Unique, lowercase, trimmed |
-| age | Number | No | Minimum value 1 |
-| createdAt | Date | Auto | Timestamp |
-| updatedAt | Date | Auto | Timestamp |
-
-### Product Model
-
-| Field | Type | Required | Notes |
-| --- | --- | --- | --- |
-| name | String | Yes | Trimmed |
-| description | String | Yes | Trimmed |
-| price | Number | Yes | Minimum value 0 |
-| category | String | Yes | Trimmed |
-| stock | Number | Yes | Minimum value 0, default 0 |
-| isavail | Boolean | Yes | Availability flag |
-| promotion | Object | No | Optional percentage discount (1–99) with required start and end dates |
-| createdAt | Date | Auto | Timestamp |
-| updatedAt | Date | Auto | Timestamp |
-
-Promotions are active from their start time up to, but not including, their end time. The public product API returns the discounted XAF price while active, and order creation recalculates and snapshots that price on the server.
-
-### Order Model
-
-| Field | Type | Required | Notes |
-| --- | --- | --- | --- |
-| user | ObjectId | Yes | References the User model |
-| products | Array | Yes | Contains ordered product entries |
-| products[].product | ObjectId | Yes | References the Product model |
-| products[].quantity | Number | Yes | Minimum 1, default 1 |
-| products[].price | Number | Yes | Minimum 0 |
-| totalAmount | Number | Yes | Minimum 0 |
-| status | String | No | Enum: pending, confirmed, shipped, delivered, cancelled |
-| shippingAddress.address | String | Yes | Trimmed |
-| shippingAddress.city | String | Yes | Trimmed |
-| shippingAddress.state | String | Yes | Trimmed |
-| shippingAddress.pincode | String | Yes | Trimmed |
-| paymentMethod | String | Yes | Enum: COD, Simulated |
-| paymentStatus | String | No | Enum: pending, paid, failed |
-| createdAt | Date | Auto | Timestamp |
-| updatedAt | Date | Auto | Timestamp |
-
-## Model Relationships
-
-The orders collection links to users and products through MongoDB ObjectId references. The order controller uses Mongoose populate on the user field and the products.product field so the API can return richer order payloads.
-
-## API Endpoints
-
-### Roles and permissions
-
-Each account stores one role: `admin`, `agent`, or `client`. Public
-registration always creates a `client`; an administrator assigns staff roles
-from the user management screen. Role checks run on the API for every request,
-so hiding a page in the frontend is not the security boundary.
-
-| Capability | Admin | Agent | Client |
-| --- | --- | --- | --- |
-| Manage users and assign roles | Yes | No | No |
-| Create, edit, delete products | Yes | No | No |
-| Read admin product catalog | Yes | Yes | No |
-| Read and update all orders | Yes | Yes | No |
-| Create or delete admin orders | Yes | No | No |
-| Update fulfillment status | Yes | Yes, in sequence | No |
-| Statistics and storefront settings | Yes | No | No |
-| Public shop, own orders and reviews | Yes | Yes | Yes |
-
-Agents can change only fulfillment status, following
-`pending -> confirmed -> shipped -> delivered` (cancellation is allowed from
-pending or confirmed). Administrators can make other order edits.
-
-For the initial rollout, the configured `ADMIN_EMAIL` (falling back to
-`MAIL_USER`) remains an administrator while existing accounts are migrated.
-Other existing staff accounts must be assigned a role once, for example with
-MongoDB: `db.users.updateMany({email: {$in: ["admin2@example.com"]}}, {$set: {role: "admin"}})`.
-After migration, additional administrators and agents can be managed in the
-Users screen. A regular self-registration cannot choose its own role.
-
-### Users
-
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| POST | /users | Create a user |
-| GET | /users | Get all users |
-| GET | /users/:id | Get a user by ID |
-| PUT | /users/:id | Update a user |
-| DELETE | /users/:id | Delete a user |
-
-### Products
-
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| POST | /products | Create a product |
-| GET | /products | Get all products |
-| GET | /products/:id | Get a product by ID |
-| PUT | /products/:id | Update a product |
-| DELETE | /products/:id | Delete a product |
-
-### Orders
-
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| POST | /orders | Create an order |
-| GET | /orders | Get all orders |
-| GET | /orders/:id | Get an order by ID |
-| PUT | /orders/:id | Update an order |
-| DELETE | /orders/:id | Delete an order |
-
-## Request Examples
-
-### Create User
-
-```json
-{
-  "name": "jaswanth",
-  "email": "jaswanth@example.com",
-  "age": 28
-}
-```
-
-### Create Product
-
-```json
-{
-  "name": "Wireless Headphones",
-  "description": "Noise-cancelling Bluetooth headphones",
-  "price": 499,
-  "category": "Electronics",
-  "stock": 20,
-  "isavail": true
-}
-```
-
-### Create Order
-
-```json
-{
-  "user": "64f1c5d2e4b0a1b2c3d4e5f6",
-  "products": [
-    {
-      "product": "64f1c5d2e4b0a1b2c3d4e5f7",
-      "quantity": 2,
-      "price": 499
-    }
-  ],
-  "totalAmount": 998,
-  "status": "pending",
-  "shippingAddress": {
-    "address": "123 Main Street",
-    "city": "Vijayawada",
-    "state": "Andhra Pradesh",
-    "pincode": "520010"
-  },
-  "paymentMethod": "COD",
-  "paymentStatus": "pending"
-}
-```
-
-## Response Examples
-
-Successful create or update calls return a JSON payload shaped like this:
-
-```json
-{
-  "success": true,
-  "data": {
-    "_id": "64f1c5d2e4b0a1b2c3d4e5f6",
-    "name": "jaswanth"
-  }
-}
-```
-
-List endpoints return a similar structure with a count field:
-
-```json
-{
-  "success": true,
-  "count": 3,
-  "data": []
-}
-```
-
-## Order Population
-
-The order list and detail routes populate the related user and product documents so each order includes the resolved customer and product information.
-
-## Validation and Error Handling
-
-The backend relies on Mongoose validation and the controller error handling. Common validation rules include:
-
-- required strings for user and product core fields
-- minimum numeric values for price, stock, quantity, and total amount
-- enum values for order status, payment method, and payment status
-- duplicate email handling through the unique constraint on the user email field
-
-Error responses return a JSON message field when validation or lookup fails.
-
-## Running Backend
+La suite utilise le runner intégré `node:test`. Elle couvre les règles unitaires, les contrôleurs avec doublures, les routes Express, le flux d’authentification, les emails générés, les téléversements, les promotions et les rôles. Les tests MongoDB réels sont ignorés par défaut. Pour les activer, utilisez une base isolée dont le nom contient `test` :
 
 ```bash
-npm run dev
+MONGODB_TEST_URL=mongodb://127.0.0.1:27017/kirikita_test npm test
 ```
 
-The server starts on port 5001 by default, or the value provided in the PORT environment variable.
+Les tests email capturent les messages au lieu de les envoyer. La suite n’utilise pas l’URI applicative de `.env`.
 
-## API Testing
+## Catalogue de démonstration
 
-You can test the API manually with tools such as Postman or curl. The frontend already consumes the same REST endpoints when you run the full application.
+`seed/products.json` décrit les exemples et `seed/images/` contient leurs fichiers. Après configuration de `MONGODB_URL` :
 
-## Security Notes
+```bash
+npm run seed
+```
 
-- Keep the .env file local and uncommitted.
-- Never expose the MongoDB connection string in public repositories.
-- The current implementation does not include authentication or role-based authorization.
+Les produits dont le nom est déjà présent sont ignorés. Pour le démarrage avec Docker, voir la [documentation racine](../README.md#démarrage-avec-docker).

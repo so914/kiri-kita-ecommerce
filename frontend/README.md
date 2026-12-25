@@ -1,164 +1,82 @@
-# MERNexus Frontend
+# Frontend Kiri Kita
 
-This frontend provides the admin dashboard experience for MERNexus. It is a React + Vite application with Tailwind styling that talks to the Express and MongoDB backend for all CRUD workflows.
+Application React 19 et Vite qui regroupe la boutique publique et le tableau de bord d’administration. La navigation est gérée par React Router; les pages utilisent des services dédiés pour appeler l’API Express.
 
-See the [main project documentation](../README.md) for the project overview and backend context.
+Voir la [documentation du projet](../README.md) et la [documentation de l’API](../backend/README.md).
 
-## Overview
-
-The frontend is organized around a single-page admin experience with sections for dashboard, users, products, and orders. Each section offers list views, detail views, create forms, edit forms, and delete confirmation flows.
-
-## Frontend Tech Stack
-
-- React
-- Vite
-- Tailwind CSS
-- Fetch API
-- Oxlint (linting)
-
-## Frontend Folder Structure
-
-```text
-frontend/
-├── src/
-│   ├── components/
-│   │   ├── AlertMessage.jsx
-│   │   ├── ConfirmModal.jsx
-│   │   ├── EmptyState.jsx
-│   │   ├── LoadingSpinner.jsx
-│   │   └── Navbar.jsx
-│   ├── pages/
-│   │   ├── Home.jsx
-│   │   ├── users/
-│   │   ├── products/
-│   │   └── orders/
-│   ├── services/
-│   │   ├── api.js
-│   │   ├── userService.js
-│   │   ├── productService.js
-│   │   └── orderService.js
-│   ├── App.jsx
-│   ├── main.jsx
-│   └── index.css
-├── package.json
-├── vite.config.js
-└── index.html
-```
-
-## Installation
+## Installation et lancement
 
 ```bash
 cd frontend
 npm install
+npm run dev
 ```
 
-## Environment Variables
+Vite affiche l’adresse locale dans le terminal (port `5173` habituellement). Le backend et MongoDB doivent également être démarrés pour charger le catalogue, les comptes et les commandes.
 
-The frontend uses a single environment variable for the API base URL:
+## Configuration
+
+Créez `frontend/.env` si l’API n’est pas à l’adresse locale par défaut :
 
 ```env
 VITE_API_BASE_URL=http://localhost:5001
 ```
 
-If the variable is not set, the app falls back to http://localhost:5001.
+Les variables préfixées `VITE_` sont intégrées au bundle côté navigateur; n’y placez aucun secret. Pour Docker, `compose.prod.yml` définit l’URL de l’API au moment de la construction de l’image frontend.
 
-## Running Frontend
+## Boutique
 
-```bash
-npm run dev
+La boutique est accessible à la racine (`/`) et comprend :
+
+- Accueil, catalogue, recherche/filtrage et pages détaillées des produits (`/`, `/article/:id`).
+- Panier (`/panier`) et commande (`/commande`), cette dernière exige une connexion.
+- Inscription, vérification email, connexion et vérification du code de connexion (`/inscription`, `/verification-email`, `/connexion`, `/verification-connexion`).
+- Historique personnel des commandes (`/commandes`) et avis sur les produits pour les utilisateurs connectés.
+- Mentions légales et politique de confidentialité (`/mentions-legales`, `/politique-de-confidentialite`).
+- Contenu de page d’accueil administrable, newsletter et prix XAF avec promotions applicables.
+
+La boutique propose les langues français, anglais, japonais et chinois simplifié. Le panier et la session utilisateur sont partagés dans l’expérience boutique. La validation finale d’une commande est effectuée par le backend.
+
+## Administration
+
+L’espace `/admin` est protégé par l’authentification. Il propose des écrans adaptés au rôle du compte :
+
+- **Admin** : tableau de bord avec statistiques, gestion des utilisateurs et rôles, du catalogue et des promotions, des commandes, ainsi que du contenu et des médias de la page d’accueil.
+- **Agent** : consultation des produits et gestion du suivi des commandes selon le flux de statuts autorisé.
+- **Client** : pas d’accès à l’administration; ses opérations boutique restent disponibles.
+
+Les contrôles d’accès réels sont appliqués par l’API, même si certains écrans ou actions ne sont pas affichés dans l’interface.
+
+## Organisation du code
+
+```text
+src/
+├── components/       # Composants partagés, boutique, navigation et tableau de bord
+├── context/          # Session, panier et langue
+├── i18n/             # Traductions boutique et interface d’administration
+├── pages/
+│   ├── shop/         # Accueil, catalogue, compte, panier, paiement et pages légales
+│   ├── users/        # Gestion des utilisateurs
+│   ├── products/     # Gestion des produits
+│   └── orders/       # Gestion des commandes
+├── services/         # Appels HTTP : API, boutique, utilisateurs, produits, commandes, statistiques
+├── App.jsx           # Routes boutique et entrée admin
+└── AdminApp.jsx      # Navigation et vues d’administration
 ```
 
-Vite serves the app locally in development mode, typically on port 5173 unless that port is already in use.
-
-## Pages and Navigation
-
-The app exposes four main dashboard sections:
-
-- Dashboard
-- Users
-- Products
-- Orders
-
-Inside each section you can create, view, edit, or delete records through the available page components.
-
-## User Management UI
-
-The users section supports:
-
-- Creating a new user
-- Viewing a user profile
-- Editing user details
-- Deleting a user with confirmation
-- Searching users by name or email
-
-## Product Management UI
-
-The products section supports:
-
-- Creating a new product
-- Viewing product details
-- Updating product details
-- Deleting a product with confirmation
-- Filtering products by category and availability
-- Searching by name or description
-
-## Order Management UI
-
-The orders section supports:
-
-- Creating a new order
-- Selecting a customer and one or more products
-- Adding multiple order items with quantity and price inputs
-- Calculating the order total
-- Capturing shipping details and payment information
-- Viewing, editing, and deleting orders
-- Filtering orders by status and payment status
-
-## API Integration
-
-The frontend uses a small service layer in [src/services](src/services):
-
-- [src/services/api.js](src/services/api.js) centralizes fetch requests and error handling.
-- [src/services/userService.js](src/services/userService.js) wraps user API calls.
-- [src/services/productService.js](src/services/productService.js) wraps product API calls.
-- [src/services/orderService.js](src/services/orderService.js) wraps order API calls.
-
-Each service sends JSON requests to the backend and updates local state after successful mutations.
-
-## UI/UX
-
-The interface includes:
-
-- A dark dashboard theme
-- Responsive layouts built with Tailwind CSS
-- Loading indicators while data is fetched
-- Success and error alert banners
-- Confirmation modals for deletes
-- Empty states when no records are available
-
-## Component Structure
-
-Reusable UI pieces include:
-
-- Navbar for section switching
-- AlertMessage for feedback
-- ConfirmModal for destructive actions
-- EmptyState for empty lists
-- LoadingSpinner for async states
-
-## Backend Dependency
-
-The frontend requires a running backend API. Make sure the backend is started first and that the VITE_API_BASE_URL value points to the correct host and port.
-
-## Build
+## Scripts
 
 ```bash
-npm run build
+npm run dev      # serveur de développement Vite
+npm run build    # bundle de production dans dist/
+npm run preview  # prévisualisation locale du bundle
+npm run lint     # analyse Oxlint
 ```
 
-## Troubleshooting
+## Dépannage
 
-- If the dashboard cannot load data, confirm the backend is running.
-- If API calls fail, verify VITE_API_BASE_URL points to the backend host.
-- If dropdowns appear empty, make sure users and products exist in the backend database.
-- If the connection fails, verify MongoDB Atlas connectivity and the backend environment variables.
+- **Catalogue ou compte indisponible** : vérifiez que l’API répond et que `VITE_API_BASE_URL` correspond à son adresse.
+- **Échec de connexion ou de commande** : vérifiez la connexion backend/MongoDB; le backend doit aussi avoir `JWT_SECRET` configuré.
+- **Code email non reçu** : vérifiez `MAIL_USER` et `MAIL_PASS` sur le backend ainsi que la boîte de courrier indésirable.
+- **Images absentes** : vérifiez que l’API sert `/uploads` et que le volume de téléversements persiste en environnement Docker.
+- **Listes d’administration vides** : vérifiez le rôle du compte connecté et les données dans la base MongoDB.
