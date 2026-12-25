@@ -156,7 +156,7 @@ jobs:
 
           docker run -d --name backend --network dast -p 5000:5000 \
             -e PORT=5000 \
-            -e MONGO_URI=mongodb://mongo:27017/dast \
+            -e MONGODB_URL=mongodb://mongo:27017/dast \
             -e JWT_SECRET=valeur-de-test-uniquement \
             backend-dast
 
