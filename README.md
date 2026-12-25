@@ -1,71 +1,83 @@
 # Kiri Kita
 
-Boutique en ligne sobre et professionnelle (figurines, postiches, cartes postales, bourses, porte-bonheur) avec tableau de bord admin.
+Kiri Kita est une boutique en ligne de produits créatifs, accompagnée d’un espace d’administration. Le dépôt contient une application React/Vite, une API Express et une base MongoDB.
 
-## Contenu
+## Fonctionnalités
 
-- `backend` : API Express et MongoDB (Mongoose), authentification par codes email, upload des images, statistiques.
-- `frontend` : React, Vite et Tailwind. Boutique sur `/`, tableau de bord sur `/admin`.
-- `compose.yml` : lance le frontend, le backend, MongoDB et Mongo Express avec Docker.
+- Boutique publique avec catalogue, pages produit, prix promotionnels, panier et pages légales.
+- Comptes clients avec inscription et vérification par email, connexion avec code à usage unique, commandes personnelles et avis produits.
+- Création de commandes avec coordonnées de livraison et choix entre paiement simulé et paiement à la livraison. Le paiement simulé ne débite aucun compte et ne fait appel à aucun prestataire.
+- Inscription à la newsletter avec enregistrement du consentement.
+- Administration protégée pour les utilisateurs, produits, commandes, statistiques et contenu de la page d’accueil.
+- Rôles `admin`, `agent` et `client`, contrôlés côté API. Les agents gèrent le suivi des commandes; les administrateurs disposent des fonctions de gestion supplémentaires.
+- Interface multilingue en français, anglais, japonais et chinois simplifié. Les prix de la boutique sont en XAF.
+
+## Prérequis
+
+- Node.js et npm
+- MongoDB (local ou Atlas), ou Docker Compose
+- Identifiants SMTP Gmail pour l’envoi des codes et notifications par email
 
 ## Configuration
 
-Copier `backend/.env.example` en `backend/.env` puis remplir :
+Copiez `backend/.env.example` vers `backend/.env`, puis renseignez au minimum `MONGODB_URL` et `JWT_SECRET`. Pour envoyer des emails, renseignez aussi `MAIL_USER` et `MAIL_PASS` (mot de passe d’application Gmail). `ADMIN_EMAIL` désigne le compte administrateur initial et peut être configuré séparément de l’adresse d’envoi.
 
-- `MONGODB_URL` : adresse de la base MongoDB.
-- `JWT_SECRET` : longue chaine aleatoire.
-- `MAIL_USER` et `MAIL_PASS` : compte Gmail d'envoi et son mot de passe d'application (16 caracteres, sans espaces).
-- `ADMIN_EMAIL` : adresse du compte administrateur.
-- `FRONTEND_URL` : adresse du site, utilisee dans les liens des mails.
-- `ADMIN_LANGUAGE` : langue des alertes admin (fr, en, ja ou zh).
-- `STATS_TIMEZONE` : fuseau des statistiques (Asia/Tokyo par defaut).
+Variables backend disponibles :
 
-`frontend/.env` contient `VITE_API_BASE_URL` (adresse du backend).
+| Variable | Usage | Valeur par défaut |
+| --- | --- | --- |
+| `PORT` | Port HTTP de l’API | `5001` |
+| `MONGODB_URL` | URI de connexion MongoDB | — |
+| `JWT_SECRET` | Secret des jetons d’accès | — |
+| `MAIL_USER`, `MAIL_PASS` | Compte SMTP Gmail | — |
+| `ADMIN_EMAIL` | Adresse de l’administrateur initial | `MAIL_USER` |
+| `FRONTEND_URL` | Origine des liens envoyés par email | `http://localhost:5173` |
+| `SHOP_NAME` | Nom utilisé dans les emails | `Kiri Kita` |
+| `ADMIN_LANGUAGE` | Langue des emails admin (`fr`, `en`, `ja`, `zh`) | `fr` |
+| `STATS_TIMEZONE` | Fuseau horaire des statistiques | `Asia/Tokyo` |
 
-## Lancer sans Docker
+Le frontend accepte `VITE_API_BASE_URL`, l’URL de l’API; sa valeur par défaut est `http://localhost:5001`.
 
-```
+## Démarrage local
+
+Dans deux terminaux, depuis la racine du dépôt :
+
+```bash
 cd backend && npm install && npm run dev
 cd frontend && npm install && npm run dev
 ```
 
-## Lancer avec Docker
+La boutique est servie par Vite (habituellement `http://localhost:5173`) et l’API écoute sur `http://localhost:5001`.
 
-```
+## Démarrage avec Docker
+
+```bash
 docker compose up --build
 ```
 
-Boutique sur `http://localhost:8090`, API sur `http://localhost:5001`.
+La boutique est disponible sur `http://localhost:8090`, l’API sur `http://localhost:5001` et Mongo Express sur `http://localhost:8091`. Compose monte les données MongoDB et les fichiers téléversés dans des volumes persistants. Le backend charge `backend/.env`; définissez-y `JWT_SECRET` et les paramètres email nécessaires.
 
-## Premier demarrage
+## Premier démarrage
 
-1. Ouvrir la boutique et s'inscrire avec l'adresse de `ADMIN_EMAIL`, puis confirmer le code recu par mail.
-2. Ouvrir `/admin` : mot de passe, puis code de double authentification recu par mail.
-3. Ajouter des produits avec leurs photos dans Products. La categorie se choisit dans une liste.
-4. Dans Produits, definir une reduction en pourcentage et ses dates pour les articles a promouvoir. Seules les promotions en cours sont affichees sur la boutique et appliquees aux commandes.
+1. Ouvrez la boutique et créez un compte avec l’adresse de `ADMIN_EMAIL`.
+2. Confirmez l’adresse avec le code reçu par email, puis connectez-vous. Les connexions demandent également un code envoyé par email.
+3. Ouvrez `/admin` pour accéder à l’administration.
+4. Ajoutez des produits et leurs images, configurez les promotions et le contenu de la page d’accueil depuis l’administration.
 
-## Catalogue de demonstration et ajout de produits en lot
+L’inscription publique crée toujours un compte client. Les rôles du personnel sont gérés par un administrateur. Pour la structure du rôle, les permissions et les étapes de migration d’anciens comptes, voir [backend/README.md](backend/README.md#roles-et-autorisations).
 
-`backend/seed/products.json` contient 11 articles de demonstration. Leurs images, des illustrations generees, sont dans `backend/seed/images`. Ce sont des exemples a remplacer par les vrais articles et leurs photos.
+## Catalogue de démonstration
 
-1. Mettre les photos (JPG, PNG ou WebP) dans `backend/seed/images`.
-2. Modifier `backend/seed/products.json` : nom, description, prix en XAF, categorie, stock et noms des fichiers images.
-3. Lancer `cd backend && npm run seed`. Les produits deja presents (meme nom) sont ignores.
+`backend/seed/products.json` et `backend/seed/images/` contiennent des exemples de produits et d’images. Pour importer le catalogue :
 
-Categories possibles : `figurines`, `wigs`, `postcards`, `purses`, `charms`, `other`.
-Cette commande se lance sur la machine qui fait tourner le backend sans Docker. Avec Docker, ajouter les photos depuis l'admin.
+```bash
+cd backend
+npm run seed
+```
 
-## Paiements
+La commande utilise la connexion MongoDB configurée dans `backend/.env` et ignore les produits dont le nom existe déjà. Les catégories proposées sont `figurines`, `wigs`, `postcards`, `purses`, `charms` et `other`.
 
-La boutique utilise le XAF. Le mode « Paiement simulé » marque la commande comme payée pour les besoins de démonstration ; aucun débit ni appel à un prestataire de paiement n'est effectué. « Paiement à la livraison » laisse le paiement en attente.
-- Les commandes historiques sans devise restent affichees en JPY. Les totaux analytiques ne comptabilisent que les ventes XAF.
+## Documentation détaillée
 
-## Fonctionnement
-
-- Langues : japonais, chinois simplifie, anglais et francais. Prix en XAF.
-- Clients : inscription avec code par mail, connexion avec double authentification, panier, avis, commandes.
-- Newsletter : les adresses sont enregistrees en base apres consentement.
-- Livraison : nom du destinataire, telephone, code postal, prefecture, ville, adresse.
-- Paiement : simulation ou paiement à la livraison.
-- Mails automatiques : verification, bienvenue, code de connexion, confirmation de commande, changement de statut, alerte admin.
-- Admin : routes protegees, photos de produits, statistiques et graphes.
+- [API, rôles, données et tests backend](backend/README.md)
+- [Pages, navigation et configuration frontend](frontend/README.md)
