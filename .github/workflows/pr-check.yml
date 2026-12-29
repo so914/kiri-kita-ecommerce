@@ -1,5 +1,5 @@
 # Nom du workflow affiché dans GitHub Actions
-name: Vérification PR
+name: Validation PR
 
 # Déclencheur : lorsqu'une Pull Request vise develop (préprod) ou main (prod)
 on:
