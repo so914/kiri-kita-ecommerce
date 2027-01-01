@@ -1,0 +1,23 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+spec:
+  template:
+    spec:
+      containers:
+        - name: backend
+          image: harbor.tail44174f.ts.net/kiri-kita/backend:d398410f4430f218feb07682fe74d4053c9b7b30
+
+---
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+spec:
+  template:
+    spec:
+      containers:
+        - name: frontend
+          image: harbor.tail44174f.ts.net/kiri-kita/frontend:ab41703be122fccb0a5a853ec740d11335caba29
