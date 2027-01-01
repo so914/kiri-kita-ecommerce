@@ -1,0 +1,79 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: mongodb}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: mongodb}}
+  template:
+    metadata: {labels: {app: mongodb}}
+    spec:
+      containers:
+        - name: mongodb
+          image: mongo:7
+          ports: [{containerPort: 27017}]
+          env:
+            - name: MONGO_INITDB_ROOT_USERNAME
+              valueFrom: {secretKeyRef: {name: mongodb-creds, key: username}}
+            - name: MONGO_INITDB_ROOT_PASSWORD
+              valueFrom: {secretKeyRef: {name: mongodb-creds, key: password}}
+          resources:
+            requests: {cpu: 100m, memory: 384Mi}
+            limits: {cpu: 500m, memory: 768Mi}
+          volumeMounts: [{name: data, mountPath: /data/db}]
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: mongo-data}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: backend}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: backend}}
+  template:
+    metadata: {labels: {app: backend}}
+    spec:
+      imagePullSecrets: [{name: harbor-creds}]
+      securityContext: {fsGroup: 65532}
+      containers:
+        - name: backend
+          image: backend
+          ports: [{containerPort: 5000}]
+          envFrom:
+            - configMapRef: {name: app-config}
+          env:
+            - name: MONGO_USER
+              valueFrom: {secretKeyRef: {name: mongodb-creds, key: username}}
+            - name: MONGO_PASS
+              valueFrom: {secretKeyRef: {name: mongodb-creds, key: password}}
+            - name: MONGODB_URL
+              value: mongodb://$(MONGO_USER):$(MONGO_PASS)@mongodb:27017/kirikita?authSource=admin
+            - name: JWT_SECRET
+              valueFrom: {secretKeyRef: {name: backend-secrets, key: JWT_SECRET}}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 384Mi}
+          volumeMounts: [{name: uploads, mountPath: /app/uploads}]
+      volumes:
+        - name: uploads
+          persistentVolumeClaim: {claimName: uploads-data}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: frontend}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: frontend}}
+  template:
+    metadata: {labels: {app: frontend}}
+    spec:
+      imagePullSecrets: [{name: harbor-creds}]
+      containers:
+        - name: frontend
+          image: frontend
+          ports: [{containerPort: 8080}]
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 256Mi}
