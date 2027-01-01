@@ -87,6 +87,21 @@ jobs:
           severity: HIGH,CRITICAL # Bloque uniquement sur les problèmes graves
           exit-code: '1' # Fait échouer la PR si un problème est détecté
           ignore-unfixed: true # Ignore les failles sans correctif officiel
+          skip-files: 'k8s/preprod/images.yaml' # correctif partiel, analysé après assemblage
+
+
+      - name: Assembler les manifestes preprod
+        run: |
+          mkdir -p /tmp/rendu
+          kubectl kustomize k8s/preprod > /tmp/rendu/preprod.yaml
+
+      - name: Scanner les manifestes assemblés
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: config
+          scan-ref: /tmp/rendu
+          severity: HIGH,CRITICAL
+          exit-code: '1'
 
       # Vérifie que les Dockerfiles n'ont pas d'erreur de syntaxe (sans compiler l'image)
       - name: Vérifier les Dockerfiles
